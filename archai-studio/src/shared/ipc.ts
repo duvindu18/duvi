@@ -8,6 +8,7 @@ import type { ChatChunk, ChatDone, ChatError, ChatMessage, ChatStarted, ModelInf
 import { ChatSendSchema, type ChatSend } from './chat'
 import type { CheckResult, ServicePing } from './checks'
 import type { ComponentId, ComponentStatus, DownloadProgress, DownloadRunDone } from './downloads'
+import type { FoundModelFile, RemoveResult } from './models'
 import { BINDING_KEYS, GenerateSchema } from './images'
 import type { Bindings, ComfyModels, GalleryImage, GenerateRequest, ImageDone, ImageError, ImageMode, ImageProgress, PickedInput, WorkflowInfo } from './images'
 import { ScriptExplainSchema, ScriptFixSchema, ScriptGenerateSchema, ScriptSaveSchema } from './scripts'
@@ -99,7 +100,10 @@ export const requestSchemas = {
   'setup:cancel': z.object({ runId: z.string().uuid() }).strict(),
   'setup:pickComfyFolder': z.undefined(),
   'comfy:start': z.undefined(),
-  'comfy:stop': z.undefined()
+  'comfy:stop': z.undefined(),
+  'models:findFlux': z.undefined(),
+  /** Ids from the latest models:findFlux search only. */
+  'models:remove': z.object({ ids: z.array(z.string().uuid()).min(1).max(200), permanent: z.boolean() }).strict()
 } satisfies Record<InvokeChannel, z.ZodType>
 
 export interface InvokeMap {
@@ -148,6 +152,8 @@ export interface InvokeMap {
   'setup:pickComfyFolder': { req: undefined; res: { done: boolean; modelsDir?: string } }
   'comfy:start': { req: undefined; res: true }
   'comfy:stop': { req: undefined; res: true }
+  'models:findFlux': { req: undefined; res: { modelsDir: string | null; files: FoundModelFile[] } }
+  'models:remove': { req: { ids: string[]; permanent: boolean }; res: RemoveResult }
 }
 
 export interface WorkflowImportPreview {

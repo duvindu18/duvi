@@ -5,6 +5,7 @@ import { call, errorText } from '../lib/ipc'
 import { useApp } from '../state/AppState'
 import { SetupChecksPanel } from './Setup'
 import { DownloadsPanel } from '../components/DownloadsPanel'
+import { FluxCleanup } from '../components/FluxCleanup'
 
 function Group({ title, desc, children }: { title: string; desc?: string; children: ReactNode }) {
   return (
@@ -78,7 +79,8 @@ function friendly(msg: string): string {
 }
 
 export function SettingsPage() {
-  const { settings, info } = useApp()
+  const { settings, info, updateSettings } = useApp()
+  const updateSettingsShowFlux = (v: boolean) => updateSettings({ images: { showFlux: v } })
   if (!settings) return null
   return (
     <>
@@ -96,6 +98,13 @@ export function SettingsPage() {
           <DownloadsPanel />
         </Group>
         <ComfyManaged settings={settings} />
+        <Group title="Models on this PC" desc="Remove Flux to free disk space. Only files in your ComfyUI models folder are listed, and nothing is removed until you confirm.">
+          <FluxCleanup />
+          <label className="switch">
+            <input type="checkbox" checked={settings.images.showFlux} onChange={(e) => void updateSettingsShowFlux(e.target.checked)} data-testid="show-flux" />
+            <span>Show Flux workflows in Visual Studio</span>
+          </label>
+        </Group>
         <Gpu settings={settings} />
         <Folders settings={settings} />
         <Backup />

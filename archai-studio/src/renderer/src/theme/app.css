@@ -1860,3 +1860,18 @@ input[type='range'] {
 .dl-item--done .dl-item__phase {
   color: var(--accent);
 }
+
+.flux-clean {
+  display: grid;
+  gap: var(--s-3);
+}
+
+.confirm-list {
+  margin: var(--s-3) 0 0;
+  padding-left: var(--s-5);
+  max-height: 30vh;
+  overflow: auto;
+  display: grid;
+  gap: 2px;
+  font-size: var(--t-13);
+}

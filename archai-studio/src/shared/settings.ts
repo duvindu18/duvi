@@ -29,7 +29,11 @@ export const SettingsSchema = z.object({
   chat: z.object({ contextLength: z.number().int().min(2048).max(131072) }),
   gpu: z.object({ turnTaking: z.boolean() }),
   /** Last-used model files per workflow (names as ComfyUI lists them), so SDXL and Flux choices never mix. */
-  images: z.object({ byWorkflow: z.record(z.string().max(100), z.partialRecord(z.enum(MODEL_KEYS), z.string().max(300))) }),
+  images: z.object({
+    byWorkflow: z.record(z.string().max(100), z.partialRecord(z.enum(MODEL_KEYS), z.string().max(300))),
+    /** Show Flux workflows in Visual Studio. Turned off after removing Flux. */
+    showFlux: z.boolean()
+  }),
   folders: z.object({ data: FolderPath, gallery: FolderPath.nullable() }),
   /** A ComfyUI installed by ArchAI Studio, and where to put image models. */
   comfy: z.object({ managedDir: FolderPath.nullable(), modelsDir: FolderPath.nullable(), autoStart: z.boolean() }),
@@ -63,7 +67,7 @@ export function defaultSettings(dataDir: string): Settings {
     models: { chat: 'gpt-oss:20b', scripts: 'gpt-oss:20b', embed: 'nomic-embed-text' },
     chat: { contextLength: 8192 },
     gpu: { turnTaking: true },
-    images: { byWorkflow: {} },
+    images: { byWorkflow: {}, showFlux: true },
     folders: { data: dataDir, gallery: null },
     comfy: { managedDir: null, modelsDir: null, autoStart: true },
     activeProjectId: null

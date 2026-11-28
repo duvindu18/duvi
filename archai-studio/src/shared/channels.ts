@@ -50,7 +50,9 @@ export const INVOKE_CHANNELS = [
   'setup:cancel',
   'setup:pickComfyFolder',
   'comfy:start',
-  'comfy:stop'
+  'comfy:stop',
+  'models:findFlux',
+  'models:remove'
 ] as const
 
 export const EVENT_CHANNELS = ['chat:chunk', 'chat:done', 'chat:error', 'gpu:state', 'images:progress', 'images:done', 'images:error', 'setup:progress', 'setup:done'] as const

@@ -17,6 +17,7 @@ import { guardedFetch } from './net-guard'
 import { ComfyProcess, isPortableComfy } from './services/comfy-process'
 import { extract7z, runInstaller, verifySignature } from './services/win-tools'
 import { defaultOllamaDir, inspectOllama } from './services/ollama-install'
+import { ModelFiles } from './features/model-files'
 import { existsSync } from 'node:fs'
 import { GpuCoordinator } from './services/gpu'
 import type { Handlers } from './ipc'
@@ -112,6 +113,8 @@ export function createHandlers(ctx: Context): Handlers {
     ollamaInstall: () => (process.platform === 'win32' ? inspectOllama(defaultOllamaDir()) : null),
     isPortableComfy
   })
+  const modelFiles = new ModelFiles((p) => shell.trashItem(p))
+
   const setupSink = (event: IpcMainInvokeEvent) => {
     const send = <T>(ch: string, p: T) => {
       if (!event.sender.isDestroyed()) event.sender.send(ch, p)
@@ -376,6 +379,11 @@ export function createHandlers(ctx: Context): Handlers {
       ctx.comfyProcess.stop()
       return true as const
     },
+    'models:findFlux': () => {
+      const dir = modelsDir()
+      return { modelsDir: dir, files: dir && existsSync(dir) ? modelFiles.findFlux(dir) : [] }
+    },
+    'models:remove': ({ ids, permanent }) => modelFiles.remove(ids, permanent),
     'gallery:trash': async ({ id }) => {
       const row = ctx.data.images().get(id)
       if (!row) throw new Error('That image is no longer in the gallery.')

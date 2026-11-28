@@ -107,3 +107,8 @@ The owner is an architect, not a developer: explain decisions in plain language.
   Flux schnell fp8 (17.24 GB); a real resume and verify on HF; Ollama v0.40.18 OllamaSetup.exe (1.95 GB, sha256sum.txt) and
   ComfyUI v0.46.0 portable nvidia (2.09 GB). The GitHub releases API was blocked from the cloud box, so it's untested there.
 - Node fetch in the cloud box needs NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt for real network tests.
+- Removing Flux (owner request): Settings → "Models on this PC". ModelFiles (src/main/features/model-files.ts) lists
+  Flux files in the ComfyUI models folder (fluxKind in src/shared/models.ts: *flux* in checkpoints/diffusion_models/unet/
+  loras/controlnet, t5xxl/clip_l text encoders, ae VAE). The screen gets opaque ids only. A new search invalidates old
+  ids. Recycle Bin or permanent delete, always after a confirm dialog listing every file. Afterwards
+  settings.images.showFlux=false hides Flux workflows.

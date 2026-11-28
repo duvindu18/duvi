@@ -134,7 +134,8 @@ export function VisualPage() {
     }
   }, [])
 
-  const modeWorkflows = workflows.filter((w) => w.mode === mode)
+  // Flux workflows can be hidden in Settings (for example after removing Flux).
+  const modeWorkflows = workflows.filter((w) => w.mode === mode && (settings?.images.showFlux !== false || w.family !== 'flux'))
   const wf = modeWorkflows.find((w) => w.id === workflowId[mode]) ?? modeWorkflows[0]
   const needsInput = mode !== 'text'
   const isFlux = wf?.family === 'flux'
