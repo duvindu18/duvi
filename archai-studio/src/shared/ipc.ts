@@ -38,7 +38,7 @@ export interface NetProbeResult {
 export type FileOpResult = { done: true; path: string } | { done: false }
 
 const Id = z.number().int().positive()
-const ComponentIdSchema = z.enum(['ollama-app', 'gpt-oss-20b', 'nomic-embed', 'comfyui', 'sdxl-base', 'sdxl-canny', 'flux-schnell'])
+const ComponentIdSchema = z.enum(['ollama-app', 'gpt-oss-20b', 'nomic-embed', 'comfyui', 'sdxl-base', 'sdxl-canny', 'realesrgan', 'flux-schnell'])
 
 export const requestSchemas = {
   'app:info': z.undefined(),

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
-export type ImageMode = 'text' | 'sketch' | 'variation'
+/** 'refine' = enlarge and refine a gallery image (not a mode tab). */
+export type ImageMode = 'text' | 'sketch' | 'variation' | 'refine'
 
 export const BINDING_KEYS = [
   'positive',
@@ -16,6 +17,8 @@ export const BINDING_KEYS = [
   'clip1',
   'clip2',
   'vae',
+  'upscaler',
+  'scale',
   'strength',
   'image',
   'width',
@@ -30,7 +33,7 @@ export interface Binding {
 export type Bindings = Partial<Record<BindingKey, Binding>>
 
 /** Bindings that name a model file, and which ComfyUI list each one is chosen from. */
-export const MODEL_KEYS = ['checkpoint', 'controlnet', 'unet', 'clip1', 'clip2', 'vae'] as const
+export const MODEL_KEYS = ['checkpoint', 'controlnet', 'unet', 'clip1', 'clip2', 'vae', 'upscaler'] as const
 export type ModelKey = (typeof MODEL_KEYS)[number]
 export const MODEL_LIST: Record<ModelKey, keyof ComfyModels> = {
   checkpoint: 'checkpoints',
@@ -38,7 +41,8 @@ export const MODEL_LIST: Record<ModelKey, keyof ComfyModels> = {
   unet: 'unets',
   clip1: 'clips',
   clip2: 'clips',
-  vae: 'vaes'
+  vae: 'vaes',
+  upscaler: 'upscalers'
 }
 export const MODEL_LABEL: Record<ModelKey, string> = {
   checkpoint: 'Checkpoint model',
@@ -46,7 +50,8 @@ export const MODEL_LABEL: Record<ModelKey, string> = {
   unet: 'Diffusion model',
   clip1: 'Text encoder 1 (t5xxl)',
   clip2: 'Text encoder 2 (clip_l)',
-  vae: 'VAE'
+  vae: 'VAE',
+  upscaler: 'Upscaler model'
 }
 export type ModelChoice = Partial<Record<ModelKey, string>>
 
@@ -299,6 +304,8 @@ export interface JobValues {
   clip1?: string
   clip2?: string
   vae?: string
+  upscaler?: string
+  scale?: number
   strength?: number
   image?: string
   width?: number
@@ -335,6 +342,8 @@ export const GenerateSchema = z
     denoise: z.number().min(0.05).max(1).optional(),
     strength: z.number().min(0).max(2).optional(),
     guidance: z.number().min(0).max(100).optional(),
+    /** Enlarge and refine: how much bigger (1.5 or 2). */
+    scale: z.number().min(1).max(4).optional(),
     /** Model files chosen for this job, by binding. */
     models: z.partialRecord(z.enum(MODEL_KEYS), z.string().min(1).max(300)).optional(),
     size: z.enum(['landscape', 'square', 'portrait', 'wide']).optional(),
@@ -378,6 +387,8 @@ export interface ComfyModels {
   /** Text encoders (models/text_encoders or models/clip). */
   clips: string[]
   vaes: string[]
+  /** Upscaler models (models/upscale_models), e.g. Real-ESRGAN. */
+  upscalers: string[]
 }
 
 export interface ImageJob {

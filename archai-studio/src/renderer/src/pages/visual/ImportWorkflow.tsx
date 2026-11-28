@@ -17,6 +17,8 @@ const LABELS: Record<BindingKey, string> = {
   clip1: 'Text encoder 1',
   clip2: 'Text encoder 2',
   vae: 'VAE',
+  upscaler: 'Upscaler model',
+  scale: 'Enlarge factor (Image Scale By)',
   strength: 'ControlNet strength',
   image: 'Input image',
   width: 'Width',

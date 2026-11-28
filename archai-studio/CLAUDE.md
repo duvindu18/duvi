@@ -112,3 +112,8 @@ The owner is an architect, not a developer: explain decisions in plain language.
   loras/controlnet, t5xxl/clip_l text encoders, ae VAE). The screen gets opaque ids only. A new search invalidates old
   ids. Recycle Bin or permanent delete, always after a confirm dialog listing every file. Afterwards
   settings.images.showFlux=false hides Flux workflows.
+- Enlarge and refine: templates sdxl-refine-esrgan (UpscaleModelLoader + ImageUpscaleWithModel 4x, then ImageScaleBy
+  scale/4) and sdxl-refine-basic (ImageScaleBy scale), then VAEEncode, KSampler denoise ~0.35 with the original prompt
+  and seed. Mode 'refine' (not a tab). From the image detail panel, or automatically after each render
+  (settings.images.autoRefine). Real-ESRGAN x4plus comes from lllyasviel/Annotators (byte-identical to the official
+  GitHub v0.1.0 file, sha256 4fa0d389…), BSD-3. The SDXL text template uses CFG 5.5.

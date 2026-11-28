@@ -4,12 +4,12 @@
  * source when you click Download, and every file is checked against them.
  */
 
-export type ComponentId = 'ollama-app' | 'gpt-oss-20b' | 'nomic-embed' | 'comfyui' | 'sdxl-base' | 'sdxl-canny' | 'flux-schnell'
+export type ComponentId = 'ollama-app' | 'gpt-oss-20b' | 'nomic-embed' | 'comfyui' | 'sdxl-base' | 'sdxl-canny' | 'realesrgan' | 'flux-schnell'
 
 export type Source =
   | { kind: 'github-asset'; repo: string; asset: string; checksumAsset?: string }
   | { kind: 'ollama-pull'; model: string }
-  | { kind: 'hf-file'; repo: string; file: string; folder: 'checkpoints' | 'controlnet'; saveAs: string }
+  | { kind: 'hf-file'; repo: string; file: string; folder: 'checkpoints' | 'controlnet' | 'upscale_models'; saveAs: string }
 
 export interface Component {
   id: ComponentId
@@ -103,6 +103,20 @@ export const COMPONENTS: Component[] = [
     licence: 'Apache 2.0',
     licenceUrl: 'https://huggingface.co/xinsir/controlnet-canny-sdxl-1.0',
     source: { kind: 'hf-file', repo: 'xinsir/controlnet-canny-sdxl-1.0', file: 'diffusion_pytorch_model.safetensors', folder: 'controlnet', saveAs: 'xinsir-controlnet-canny-sdxl-1.0.safetensors' },
+    program: false,
+    recommended: true,
+    requires: 'comfyui'
+  },
+  {
+    id: 'realesrgan',
+    name: 'Real-ESRGAN x4plus upscaler',
+    what: 'Makes "Enlarge and refine" sharper. Small.',
+    group: 'images',
+    approxBytes: 0.067 * GB,
+    licence: 'BSD-3-Clause',
+    licenceUrl: 'https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE',
+    // Byte-identical copy of the official v0.1.0 release file, served with a checksum.
+    source: { kind: 'hf-file', repo: 'lllyasviel/Annotators', file: 'RealESRGAN_x4plus.pth', folder: 'upscale_models', saveAs: 'RealESRGAN_x4plus.pth' },
     program: false,
     recommended: true,
     requires: 'comfyui'

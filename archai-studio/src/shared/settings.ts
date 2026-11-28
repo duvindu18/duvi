@@ -32,7 +32,9 @@ export const SettingsSchema = z.object({
   images: z.object({
     byWorkflow: z.record(z.string().max(100), z.partialRecord(z.enum(MODEL_KEYS), z.string().max(300))),
     /** Show Flux workflows in Visual Studio. Turned off after removing Flux. */
-    showFlux: z.boolean()
+    showFlux: z.boolean(),
+    /** Run "Enlarge and refine 2×" automatically after every render. */
+    autoRefine: z.boolean()
   }),
   folders: z.object({ data: FolderPath, gallery: FolderPath.nullable() }),
   /** A ComfyUI installed by ArchAI Studio, and where to put image models. */
@@ -67,7 +69,7 @@ export function defaultSettings(dataDir: string): Settings {
     models: { chat: 'gpt-oss:20b', scripts: 'gpt-oss:20b', embed: 'nomic-embed-text' },
     chat: { contextLength: 8192 },
     gpu: { turnTaking: true },
-    images: { byWorkflow: {}, showFlux: true },
+    images: { byWorkflow: {}, showFlux: true, autoRefine: false },
     folders: { data: dataDir, gallery: null },
     comfy: { managedDir: null, modelsDir: null, autoStart: true },
     activeProjectId: null

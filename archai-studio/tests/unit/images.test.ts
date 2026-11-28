@@ -39,7 +39,7 @@ afterEach(async () => {
 describe('built-in workflow templates', () => {
   it('ships text, sketch and variation templates that pass their own checks', () => {
     const modes = BUILT_IN_WORKFLOWS.map((w) => w.mode)
-    expect(modes).toEqual(expect.arrayContaining(['text', 'sketch', 'variation']))
+    expect(modes).toEqual(expect.arrayContaining(['text', 'sketch', 'variation', 'refine']))
     for (const w of BUILT_IN_WORKFLOWS) {
       expect(parseApiWorkflow(w.json)).toBeTruthy()
       expect(checkBindings(w.json, w.bindings, w.mode)).toEqual([])
@@ -293,6 +293,31 @@ describe('image jobs against a fake ComfyUI', () => {
     expect(m.unets).toContain('flux1-canny-dev.safetensors')
     expect(m.clips).toContain('t5xxl_fp8_e4m3fn.safetensors')
     expect(m.vaes).toContain('ae.safetensors')
+  })
+
+  it('enlarges and refines with Real-ESRGAN: same prompt and seed, 4x model then 0.5 resize = 2x', async () => {
+    const env = await service()
+    const k = sink()
+    await env.svc.generate(
+      { ...base, projectId: env.project.id, workflowId: 'sdxl-refine-esrgan', input: { imageId: 1 }, scale: 2, denoise: 0.35, models: { upscaler: 'RealESRGAN_x4plus.pth', checkpoint: 'juggernautXL_v9.safetensors' } },
+      k.s
+    )
+    const done = (await k.finished) as ImageDone
+    const sent = env.comfy.prompts[0]!.prompt
+    expect(sent['30']!.inputs.model_name).toBe('RealESRGAN_x4plus.pth')
+    expect(sent['32']!.inputs.scale_by).toBe(0.5)
+    expect(sent['3']!.inputs.denoise).toBe(0.35)
+    expect(sent['3']!.inputs.seed).toBe(1234)
+    expect(sent['6']!.inputs.text).toBe('a courtyard house')
+    expect(done.images[0]!.mode).toBe('refine')
+  })
+
+  it('enlarges without an upscaler model by resampling 2x directly', async () => {
+    const env = await service()
+    const k = sink()
+    await env.svc.generate({ ...base, projectId: env.project.id, workflowId: 'sdxl-refine-basic', input: { imageId: 1 }, scale: 1.5 }, k.s)
+    await k.finished
+    expect(env.comfy.prompts[0]!.prompt['32']!.inputs.scale_by).toBe(1.5)
   })
 
   it('reports errors during the run', async () => {

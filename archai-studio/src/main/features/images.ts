@@ -201,6 +201,8 @@ export class ImagesService {
         denoise: req.denoise,
         strength: req.strength,
         guidance: req.guidance,
+        // Enlarge and refine: a 4x upscaler model is followed by a resize, so 2x means scale 0.5 after it.
+        ...(req.scale !== undefined && { scale: wf.bindings.upscaler ? req.scale / 4 : req.scale }),
         ...req.models,
         image: uploaded,
         width: size.width,

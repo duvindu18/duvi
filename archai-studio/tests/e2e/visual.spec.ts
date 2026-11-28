@@ -155,6 +155,43 @@ test('Flux: Canny sketch to render picks the right files and warns about missing
   await bare.close()
 })
 
+test('enlarge and refine a gallery image, and refine automatically', async () => {
+  const comfy = await startFakeComfy()
+  const d = makeDirs()
+  const [app, page] = await open(d, 'http://127.0.0.1:9', comfy.url)
+  await page.getByTestId('project-name').fill('Kandy Courtyard House')
+  await page.getByTestId('project-create').click()
+  await page.getByTestId('nav-visual').click()
+  await page.getByText('Advanced').click()
+  await expect(page.getByTestId('checkpoint-tip')).toContainText('RealVisXL')
+  await page.getByTestId('seed').fill('777')
+  await page.getByTestId('image-description').fill('verandah facing a garden')
+  await page.getByTestId('image-generate').click()
+  await expect(page.getByTestId('gallery').locator('img')).toHaveCount(1)
+
+  // Manual: from the image details.
+  await page.getByTestId('latest').click()
+  await expect(page.getByTestId('refine-box')).toContainText('2×')
+  await page.getByTestId('refine-go').click()
+  await expect(page.getByTestId('gallery').locator('img')).toHaveCount(2)
+  const refine = comfy.prompts[1]!.prompt
+  expect(refine['30']!.inputs.model_name).toBe('RealESRGAN_x4plus.pth')
+  expect(refine['32']!.inputs.scale_by).toBe(0.5)
+  expect(refine['3']!.inputs.seed).toBe(777)
+  expect(refine['3']!.inputs.denoise).toBe(0.35)
+  expect(refine['10']!.inputs.image).toBe(comfy.uploads.at(-1))
+
+  // Automatic: every new render is followed by a refine.
+  await page.getByTestId('auto-refine').click()
+  await expect(page.getByTestId('auto-refine')).toBeChecked()
+  await page.getByTestId('image-generate').click()
+  await expect(page.getByTestId('gallery').locator('img')).toHaveCount(4)
+  expect(comfy.prompts).toHaveLength(4)
+  expect(comfy.prompts[3]!.prompt['30']?.class_type).toBe('UpscaleModelLoader')
+  await app.close()
+  await comfy.close()
+})
+
 test('importing a ComfyUI workflow: editor format is explained, API format is mapped', async () => {
   const comfy = await startFakeComfy()
   const d = makeDirs()

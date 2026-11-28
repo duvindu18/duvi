@@ -29,7 +29,8 @@ const MODEL_FOLDER: Record<ModelKey, string> = {
   unet: 'models/diffusion_models',
   clip1: 'models/text_encoders',
   clip2: 'models/text_encoders',
-  vae: 'models/vae'
+  vae: 'models/vae',
+  upscaler: 'models/upscale_models'
 }
 
 const MODES: { id: ImageMode; label: string; hint: string }[] = [
@@ -58,7 +59,7 @@ export function VisualPage() {
   const projectId = activeProject?.id ?? 0
   const [mode, setMode] = useState<ImageMode>('text')
   const [workflows, setWorkflows] = useState<WorkflowInfo[]>([])
-  const [workflowId, setWorkflowId] = useState<Record<ImageMode, string>>({ text: 'sdxl-text', sketch: 'sdxl-sketch-controlnet', variation: 'sdxl-variation' })
+  const [workflowId, setWorkflowId] = useState<Record<ImageMode, string>>({ text: 'sdxl-text', sketch: 'sdxl-sketch-controlnet', variation: 'sdxl-variation', refine: 'sdxl-refine-esrgan' })
   const [models, setModels] = useState<ComfyModels | null>(null)
   const [modelsError, setModelsError] = useState<string | null>(null)
   const [description, setDescription] = useState('')
@@ -73,8 +74,11 @@ export function VisualPage() {
   const [strength, setStrength] = useState(0.75)
   const [input, setInput] = useState<Input | null>(null)
   const [helping, setHelping] = useState(false)
-  const [job, setJob] = useState<{ id: string; progress: ImageProgress | null } | null>(null)
+  const [job, setJob] = useState<{ id: string; progress: ImageProgress | null; refine?: boolean } | null>(null)
   const jobRef = useRef<string | null>(null)
+  const jobIsRefine = useRef(false)
+  // Kept in a ref so the "done" event handler can start an automatic refine.
+  const autoRefineRef = useRef<(img: GalleryImage) => void>(() => {})
   const [error, setError] = useState<string | null>(null)
   const [gallery, setGallery] = useState<GalleryImage[]>([])
   const [latest, setLatest] = useState<GalleryImage | null>(null)
@@ -112,14 +116,17 @@ export function VisualPage() {
 
   useEffect(() => {
     const offP = window.archai.on('images:progress', (p) => {
-      if (jobRef.current === p.jobId) setJob({ id: p.jobId, progress: p })
+      if (jobRef.current === p.jobId) setJob({ id: p.jobId, progress: p, refine: jobIsRefine.current })
     })
     const offD = window.archai.on('images:done', (d) => {
       if (jobRef.current !== d.jobId) return
+      const wasRefine = jobIsRefine.current
       jobRef.current = null
+      jobIsRefine.current = false
       setJob(null)
       setGallery((g) => [...d.images, ...g])
       setLatest(d.images[0] ?? null)
+      if (!wasRefine && d.images[0]) autoRefineRef.current(d.images[0])
     })
     const offE = window.archai.on('images:error', (e) => {
       if (jobRef.current !== e.jobId) return
@@ -135,6 +142,48 @@ export function VisualPage() {
   }, [])
 
   // Flux workflows can be hidden in Settings (for example after removing Flux).
+  // Enlarge and refine: the Real-ESRGAN workflow when an upscaler is installed, otherwise the plain one.
+  const refine = async (img: GalleryImage, factor: number, amount: number) => {
+    // Check the live job (the ref), not render-time state, so an automatic refine right after a render can start.
+    if (jobRef.current) return
+    const id = models?.upscalers.length ? 'sdxl-refine-esrgan' : 'sdxl-refine-basic'
+    const rw = workflows.find((w) => w.id === id)
+    if (!rw) return setError('The Enlarge and refine workflow is missing.')
+    const rs = settings?.images.byWorkflow[rw.id] ?? {}
+    const picks: ModelChoice = {}
+    for (const k of MODEL_KEYS.filter((k) => rw.bindings[k])) {
+      const v = pickModel(models?.[MODEL_LIST[k]] ?? [], rs[k] ?? (k === 'checkpoint' && img.model && !/flux/i.test(img.model) ? img.model : undefined), rw.defaults?.[k], rw.prefer?.[k])
+      if (v) picks[k] = v
+    }
+    setError(null)
+    setSelected(null)
+    try {
+      const r = await call('images:generate', {
+        projectId,
+        workflowId: rw.id,
+        positive: img.positive,
+        negative: img.negative,
+        seed: img.seed,
+        denoise: amount,
+        scale: factor,
+        models: picks,
+        input: { imageId: img.id },
+        preset: null,
+        description: `${img.description || 'Render'} (enlarged ${factor}×)`
+      })
+      jobRef.current = r.jobId
+      jobIsRefine.current = true
+      setJob({ id: r.jobId, progress: null, refine: true })
+    } catch (e) {
+      setError(errorText(e))
+    }
+  }
+  useEffect(() => {
+    autoRefineRef.current = (img) => {
+      if (settings?.images.autoRefine) window.setTimeout(() => void refine(img, 2, 0.35), 0)
+    }
+  })
+
   const modeWorkflows = workflows.filter((w) => w.mode === mode && (settings?.images.showFlux !== false || w.family !== 'flux'))
   const wf = modeWorkflows.find((w) => w.id === workflowId[mode]) ?? modeWorkflows[0]
   const needsInput = mode !== 'text'
@@ -372,6 +421,12 @@ export function VisualPage() {
               </label>
             )
           })}
+          {wf?.bindings.checkpoint && wf.family !== 'flux' && (
+            <p className="field__hint" data-testid="checkpoint-tip">
+              For sharper, more photographic renders, try a photoreal SDXL checkpoint such as RealVisXL or JuggernautXL instead of SDXL base. Download it
+              yourself, check its licence allows client work, put it in ComfyUI's models/checkpoints folder, restart ComfyUI and pick it here.
+            </p>
+          )}
           {wf?.bindings.guidance && (
             <label className="field">
               <span className="field__hint">Flux guidance: {guidance.toFixed(1)} (about 3.5 for text and variations, 30 for Canny)</span>
@@ -405,6 +460,21 @@ export function VisualPage() {
             </button>
           )}
         </div>
+        <label className="switch">
+          <input
+            type="checkbox"
+            checked={settings?.images.autoRefine ?? false}
+            onChange={(e) => void updateSettings({ images: { autoRefine: e.target.checked } })}
+            data-testid="auto-refine"
+          />
+          <span>
+            Refine automatically
+            <span className="field__hint" style={{ display: 'block' }}>
+              After each render, enlarge it 2× and redraw the details for sharper leaves, timber and fabric. Takes about twice as long.
+              {models && !models.upscalers.length && ' Add the Real-ESRGAN upscaler in Settings → Downloads for the sharpest result.'}
+            </span>
+          </span>
+        </label>
         {error && <p className="msg__error" role="alert" data-testid="image-error">{error}</p>}
       </aside>
 
@@ -412,7 +482,7 @@ export function VisualPage() {
         <div className="stage" data-testid="stage">
           {job ? (
             <div className="stage__progress" data-testid="image-progress">
-              <p>{p ? stageText(p) : 'Starting…'}</p>
+              <p>{job.refine ? 'Enlarging and refining. ' : ''}{p ? stageText(p) : 'Starting…'}</p>
               <div className="bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
                 <span style={{ width: `${pct}%` }} />
               </div>
@@ -449,6 +519,8 @@ export function VisualPage() {
           image={selected}
           onClose={() => setSelected(null)}
           onUse={useAsInput}
+          onRefine={(img, factor, amount) => void refine(img, factor, amount)}
+          refineBusy={!!job}
           onReuse={(img) => {
             setCustom({ positive: img.positive, negative: img.negative })
             setDescription(img.description)

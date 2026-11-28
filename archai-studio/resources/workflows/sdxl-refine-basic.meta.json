@@ -1,0 +1,50 @@
+{
+  "name": "Enlarge and refine (SDXL only)",
+  "mode": "refine",
+  "description": "Enlarges by resampling, then SDXL redraws the details gently. Works without an upscaler model; slightly softer.",
+  "prefer": {
+    "checkpoint": "^(?!.*flux).*(xl|juggernaut|realvis)"
+  },
+  "bindings": {
+    "positive": {
+      "node": "6",
+      "input": "text"
+    },
+    "negative": {
+      "node": "7",
+      "input": "text"
+    },
+    "seed": {
+      "node": "3",
+      "input": "seed"
+    },
+    "steps": {
+      "node": "3",
+      "input": "steps"
+    },
+    "cfg": {
+      "node": "3",
+      "input": "cfg"
+    },
+    "denoise": {
+      "node": "3",
+      "input": "denoise"
+    },
+    "checkpoint": {
+      "node": "4",
+      "input": "ckpt_name"
+    },
+    "image": {
+      "node": "10",
+      "input": "image"
+    },
+    "scale": {
+      "node": "32",
+      "input": "scale_by"
+    },
+    "prefix": {
+      "node": "9",
+      "input": "filename_prefix"
+    }
+  }
+}

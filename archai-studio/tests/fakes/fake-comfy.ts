@@ -30,6 +30,7 @@ export interface FakeComfyOptions {
   unets?: string[]
   clips?: string[]
   vaes?: string[]
+  upscalers?: string[]
   /** Sampling steps reported over the websocket. */
   steps?: number
   stepDelayMs?: number
@@ -54,6 +55,7 @@ export async function startFakeComfy(opts: FakeComfyOptions = {}): Promise<FakeC
   const unets = opts.unets ?? ['flux1-canny-dev.safetensors', 'flux1-dev.safetensors']
   const clips = opts.clips ?? ['clip_l.safetensors', 't5xxl_fp8_e4m3fn.safetensors']
   const vaes = opts.vaes ?? ['ae.safetensors', 'sdxl_vae.safetensors']
+  const upscalers = opts.upscalers ?? ['RealESRGAN_x4plus.pth']
   const history: Record<string, unknown> = {}
   const sockets = new Map<string, WebSocket>()
   const state = { prompts: [] as FakeComfy['prompts'], uploads: [] as string[], interrupted: 0 }
@@ -75,6 +77,7 @@ export async function startFakeComfy(opts: FakeComfyOptions = {}): Promise<FakeC
       'GET /object_info/CheckpointLoaderSimple': (_q, res) => json(res, 200, { CheckpointLoaderSimple: { input: { required: { ckpt_name: [checkpoints] } } } }),
       'GET /object_info/UNETLoader': (_q, res) => json(res, 200, { UNETLoader: { input: { required: { unet_name: [unets], weight_dtype: [['default', 'fp8_e4m3fn']] } } } }),
       'GET /object_info/DualCLIPLoader': (_q, res) => json(res, 200, { DualCLIPLoader: { input: { required: { clip_name1: [clips], clip_name2: [clips], type: [['sdxl', 'flux']] } } } }),
+      'GET /object_info/UpscaleModelLoader': (_q, res) => json(res, 200, { UpscaleModelLoader: { input: { required: { model_name: [upscalers] } } } }),
       'GET /object_info/VAELoader': (_q, res) => json(res, 200, { VAELoader: { input: { required: { vae_name: [vaes] } } } }),
       'GET /object_info/ControlNetLoader': (_q, res) => json(res, 200, { ControlNetLoader: { input: { required: { control_net_name: [controlnets] } } } }),
       'POST /upload/image': (_q, res, body) => {
