@@ -11,6 +11,7 @@ import { log } from '../log'
 import type { ComfyClient } from '../services/comfy'
 import { DownloadError, downloadFile, type FetchLike } from '../services/downloader'
 import type { OllamaClient } from '../services/ollama'
+import { BROKEN_OLLAMA_TEXT, needsRunner } from '../services/ollama-install'
 
 export interface SetupDeps {
   /** Network access for purpose "setup-download" (guarded). */
@@ -33,6 +34,8 @@ export interface SetupDeps {
   startComfy: (dir: string) => Promise<void>
   freeBytes: (dir: string) => Promise<number | null>
   ollamaOnDisk: () => boolean
+  /** Per-user Ollama install, to spot a broken one (llama-server.exe missing). */
+  ollamaInstall?: () => import('../services/ollama-install').OllamaInstall | null
   isPortableComfy: (dir: string) => boolean
   /** How long to wait for Ollama/ComfyUI to answer after installing. */
   waitMs?: number
@@ -69,7 +72,8 @@ export class SetupService {
   }
 
   async status(): Promise<ComponentStatus[]> {
-    const ollamaUp = await this.d.ollama.version(1500).then(() => true, () => false)
+    const ollamaVersion = await this.d.ollama.version(1500).catch(() => null)
+    const ollamaUp = ollamaVersion !== null
     const models = ollamaUp ? (await this.d.ollama.tags(3000).catch(() => [])).map((m) => m.name) : []
     const comfyUp = await this.d.comfy.systemStats(1500).then(() => true, () => false)
     const managed = this.d.managedComfyDir()
@@ -78,8 +82,13 @@ export class SetupService {
       const note = this.programNote(c)
       const src = c.source
       switch (c.id) {
-        case 'ollama-app':
+        case 'ollama-app': {
+          const inst = this.d.ollamaInstall?.()
+          if (inst?.exe && !inst.runner && (!ollamaVersion || needsRunner(ollamaVersion))) {
+            return { id: c.id, state: note ? 'unavailable' : 'missing', note: note ?? 'Installed but incomplete (llama-server.exe is missing). Reinstalling fixes it.' }
+          }
           return ollamaUp || this.d.ollamaOnDisk() ? { id: c.id, state: 'installed' } : { id: c.id, state: note ? 'unavailable' : 'missing', note }
+        }
         case 'comfyui':
           return comfyUp || (managed && this.d.isPortableComfy(managed)) ? { id: c.id, state: 'installed' } : { id: c.id, state: note ? 'unavailable' : 'missing', note }
       }
@@ -211,9 +220,15 @@ export class SetupService {
         throw new Error('The Ollama installer is not signed by Ollama, so it was not run. Download it from ollama.com instead.')
       }
       report('installing', 0, 1, 'Installing Ollama…')
-      const code = await this.d.runInstaller(file, ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'])
+      // Close a running Ollama first, so its files can be replaced (otherwise the install can end up incomplete).
+      const code = await this.d.runInstaller(file, ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CLOSEAPPLICATIONS', '/FORCECLOSEAPPLICATIONS'])
       if (code !== 0) throw new Error(`The Ollama installer stopped with code ${code}. Try running it yourself from ${file}.`)
       await this.waitFor(() => this.d.ollama.version(1500), 'Ollama')
+      const inst = this.d.ollamaInstall?.()
+      if (inst?.exe && !inst.runner) {
+        // Keep the installer so you can run it yourself.
+        throw new Error(`${BROKEN_OLLAMA_TEXT} The installer is kept at ${file}.`)
+      }
       safeDelete(file)
       return
     }

@@ -158,6 +158,60 @@ function collect() {
   return { progress, done, sink: { progress: (p: DownloadProgress) => progress.push(p), done: resolve } }
 }
 
+describe('broken Ollama installs', async () => {
+  const { explainOllamaError } = await import('../../src/main/services/ollama')
+  const { inspectOllama, needsRunner, runnerPaths } = await import('../../src/main/services/ollama-install')
+  const realError =
+    "error starting llama-server: llama-server binary not found (checked: C:\\Users\\User\\AppData\\Local\\Programs\\Ollama\\llama-server.exe). Run 'cmake -S llama/server --preset cpu && cmake --build --preset cpu' first"
+
+  it('explains the missing llama-server error in plain language', () => {
+    const t = explainOllamaError(realError)!
+    expect(t).toMatch(/installed but incomplete/)
+    expect(t).toMatch(/Protection history/)
+    expect(t).not.toMatch(/cmake/)
+  })
+
+  it('knows which Ollama versions need llama-server.exe', () => {
+    expect(needsRunner('0.40.18')).toBe(true)
+    expect(needsRunner('0.12.3')).toBe(false)
+    expect(needsRunner('1.0.0')).toBe(true)
+    expect(needsRunner('0.0.0-fake')).toBe(false)
+  })
+
+  it('finds the runner where Ollama looks for it', () => {
+    const dir = 'C:/Users/User/AppData/Local/Programs/Ollama'
+    const has = new Set([`${dir}/ollama.exe`.replace(/\//g, '/')])
+    const exists = (p: string) => has.has(p.replace(/\\/g, '/'))
+    expect(inspectOllama(dir, exists)).toEqual({ dir, exe: true, runner: false })
+    has.add(runnerPaths(dir)[1]!.replace(/\\/g, '/'))
+    expect(inspectOllama(dir, exists)?.runner).toBe(true)
+  })
+
+  it('chat shows the explanation instead of the raw error', async () => {
+    const { startFake, json } = await import('../fakes/http-fake')
+    const fake = await startFake({ 'POST /api/chat': (_q, res) => json(res, 500, { error: realError }) })
+    servers.push(fake)
+    setNetPolicy({ loopbackPorts: [fake.port] })
+    const c = new OllamaClient(() => fake.url)
+    await expect(async () => {
+      for await (const _ of c.chat({ model: 'gpt-oss:20b', messages: [], numCtx: 8192 })) void _
+    }).rejects.toThrow(/installed but incomplete/)
+  })
+
+  it('setup offers to reinstall a broken Ollama, and a fresh install must include the runner', async () => {
+    const env = await setupEnv({ ollamaInstall: () => ({ dir: 'X', exe: true, runner: false }) })
+    // The fake Ollama reports version 0.0.0-fake, so pretend it is a newer one for status.
+    const st = await env.svc.status()
+    expect(st.find((s) => s.id === 'ollama-app')?.state).toBe('installed') // old versions don't need the runner
+    const env2 = await setupEnv({ ollamaInstall: () => ({ dir: 'X', exe: true, runner: false }) })
+    const k = collect()
+    await env2.svc.start(['ollama-app'], k.sink)
+    await k.done
+    expect(k.progress.find((p) => p.id === 'ollama-app' && p.phase === 'failed')?.message).toMatch(/installed but incomplete.*installer is kept/s)
+    expect(env2.calls).toContain('install:/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /FORCECLOSEAPPLICATIONS')
+  })
+})
+
 describe('setup downloads', () => {
   it('installs Ollama (signed), ComfyUI (unpacked and started) and SDXL, in order', async () => {
     const env = await setupEnv()
@@ -166,7 +220,7 @@ describe('setup downloads', () => {
     await env.svc.start(ids, k.sink)
     const r = await k.done
     expect(r).toMatchObject({ ok: true, failed: [] })
-    expect(env.calls).toEqual(['verify:Ollama', 'install:/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', 'startComfy'])
+    expect(env.calls).toEqual(['verify:Ollama', 'install:/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /FORCECLOSEAPPLICATIONS', 'startComfy'])
     expect(env.managed).toBe(join(env.data, 'Tools', 'ComfyUI_windows_portable'))
     expect(existsSync(join(env.managed!, 'ComfyUI', 'models', 'checkpoints', 'sd_xl_base_1.0.safetensors'))).toBe(true)
     // Installers we downloaded are removed afterwards.

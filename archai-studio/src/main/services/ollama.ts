@@ -1,6 +1,15 @@
 /** Ollama HTTP client (loopback only, via the network guard). */
 import { guardedFetch } from '../net-guard'
 import { readNdjson } from './ndjson'
+import { BROKEN_OLLAMA_TEXT } from './ollama-install'
+
+/** Turns Ollama's own error text into advice where we know the cause. */
+export function explainOllamaError(detail: string): string | null {
+  if (/llama-server binary not found|llama-server.*not found|error starting llama-server/i.test(detail)) return BROKEN_OLLAMA_TEXT
+  if (/out of memory|cudaMalloc|CUDA error: out of memory/i.test(detail))
+    return 'The model ran out of video memory. Close other GPU programs (or Stop ComfyUI), lower Context length in Settings, then try again.'
+  return null
+}
 
 export interface OllamaModel {
   name: string
@@ -81,13 +90,15 @@ export class OllamaClient {
       } catch {
         /* no body */
       }
+      const known = explainOllamaError(detail)
+      if (known) throw new OllamaError(known)
       if (res.status === 404 && /not found/i.test(detail)) {
         throw new OllamaError(`The model "${req.model}" isn't downloaded. In PowerShell run: ollama pull ${req.model}`)
       }
       throw new OllamaError(`Ollama couldn't answer (${res.status}${detail ? `: ${detail}` : ''}).`)
     }
     for await (const chunk of readNdjson<ChatChunkRaw>(res.body)) {
-      if (chunk.error) throw new OllamaError(`Ollama stopped with an error: ${chunk.error}`)
+      if (chunk.error) throw new OllamaError(explainOllamaError(chunk.error) ?? `Ollama stopped with an error: ${chunk.error}`)
       yield chunk
       if (chunk.done) return
     }

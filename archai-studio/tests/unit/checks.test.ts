@@ -111,6 +111,21 @@ describe('first-run checks', () => {
     expect(gpu.fix?.link?.url).toContain('nvidia.com')
   })
 
+  it('reports an Ollama that runs but is missing llama-server.exe', async () => {
+    const { startFake, json } = await import('../fakes/http-fake')
+    const fake = await startFake({
+      'GET /api/version': (_q, res) => json(res, 200, { version: '0.40.18' }),
+      'GET /api/tags': (_q, res) => json(res, 200, { models: [{ name: 'gpt-oss:20b' }] })
+    })
+    servers.push(fake)
+    const { s, deps } = setup(fake.url, DEAD, { ollamaInstall: () => ({ dir: 'C:/x', exe: true, runner: false }) })
+    const r = await runChecks(s, deps)
+    expect(byId(r, 'ollama').status).toBe('fail')
+    expect(byId(r, 'ollama').title).toBe('Ollama is incomplete')
+    expect(byId(r, 'ollama').fix?.text).toMatch(/Protection history/)
+    expect(byId(r, 'model').status).toBe('fail')
+  })
+
   it('parses nvidia-smi output', () => {
     expect(parseNvidiaSmi('NVIDIA GeForce RTX 5080, 16303\r\n')).toEqual({ name: 'NVIDIA GeForce RTX 5080', vramGb: 16, source: 'nvidia-smi' })
     expect(parseNvidiaSmi('')).toBeNull()

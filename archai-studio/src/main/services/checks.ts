@@ -10,6 +10,7 @@ import { DISK_FAIL_BYTES, DISK_WARN_BYTES, GB, hasModel, type CheckResult } from
 import type { Settings } from '@shared/settings'
 import type { ComfyClient, ComfySystemStats } from './comfy'
 import type { OllamaClient } from './ollama'
+import { BROKEN_OLLAMA_TEXT, needsRunner } from './ollama-install'
 
 export interface GpuInfo {
   name: string
@@ -25,6 +26,8 @@ export interface CheckDeps {
   /** GPU names Electron sees (no network). */
   electronGpus: () => Promise<{ vendorId: number; name?: string }[]>
   freeBytes: (dir: string) => Promise<number | null>
+  /** The per-user Ollama install, if any (Windows). */
+  ollamaInstall?: () => import('./ollama-install').OllamaInstall | null
 }
 
 const gb = (b: number) => `${(b / GB).toFixed(b < 10 * GB ? 1 : 0)} GB`
@@ -40,6 +43,19 @@ async function checkOllama(s: Settings, deps: CheckDeps): Promise<CheckResult[]>
   try {
     const version = await deps.ollama.version()
     const names = (await deps.ollama.tags()).map((m) => m.name)
+    const install = deps.ollamaInstall?.()
+    if (install?.exe && !install.runner && needsRunner(version)) {
+      return [
+        {
+          id: 'ollama',
+          status: 'fail',
+          title: 'Ollama is incomplete',
+          detail: `Version ${version} is running, but it can't load models.`,
+          fix: { text: BROKEN_OLLAMA_TEXT, link: { label: 'Download Ollama', url: 'https://ollama.com/download/windows' } }
+        },
+        { id: 'model', status: 'fail', title: `Can't use ${model} yet`, detail: 'Repair Ollama first.' }
+      ]
+    }
     const reachable: CheckResult = { id: 'ollama', status: 'ok', title: 'Ollama is running', detail: `Version ${version} at ${s.endpoints.ollama}` }
     if (hasModel(names, model)) {
       return [reachable, { id: 'model', status: 'ok', title: `${model} is ready`, detail: 'The chat and script model is downloaded.' }]

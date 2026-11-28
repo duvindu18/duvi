@@ -16,6 +16,7 @@ import { SetupService } from './features/setup'
 import { guardedFetch } from './net-guard'
 import { ComfyProcess, isPortableComfy } from './services/comfy-process'
 import { extract7z, runInstaller, verifySignature } from './services/win-tools'
+import { defaultOllamaDir, inspectOllama } from './services/ollama-install'
 import { existsSync } from 'node:fs'
 import { GpuCoordinator } from './services/gpu'
 import type { Handlers } from './ipc'
@@ -108,6 +109,7 @@ export function createHandlers(ctx: Context): Handlers {
     startComfy: async (dir) => ctx.comfyProcess.start(dir, comfyPort()),
     freeBytes: freeBytesFor,
     ollamaOnDisk: () => Boolean(process.env.LOCALAPPDATA) && existsSync(join(process.env.LOCALAPPDATA!, 'Programs', 'Ollama', 'ollama.exe')),
+    ollamaInstall: () => (process.platform === 'win32' ? inspectOllama(defaultOllamaDir()) : null),
     isPortableComfy
   })
   const setupSink = (event: IpcMainInvokeEvent) => {
@@ -206,7 +208,8 @@ export function createHandlers(ctx: Context): Handlers {
           const info = (await app.getGPUInfo('basic')) as { gpuDevice?: { vendorId: number; deviceString?: string }[] }
           return (info.gpuDevice ?? []).map((g) => ({ vendorId: g.vendorId, name: g.deviceString }))
         },
-        freeBytes: freeBytesFor
+        freeBytes: freeBytesFor,
+        ollamaInstall: () => (process.platform === 'win32' ? inspectOllama(defaultOllamaDir()) : null)
       }),
 
     'services:ping': async () => {
