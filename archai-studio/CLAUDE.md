@@ -126,3 +126,9 @@ The owner is an architect, not a developer: explain decisions in plain language.
   bodies are injected within 25% of num_ctx; meta.skills is shown as "Skills used". Scripts: only .py/.ps1, only from the
   Skills page dialog that shows the full code + SHA-256; refused if the file changed since viewing; 2-minute timeout.
   The model can never run scripts.
+- M8 Documents (src/main/features/documents.ts): PDFs are copied to <data>/Documents/<project-slug>-<id>/, text is read
+  with pdfjs-dist 4.10 legacy build (main process, no network), and pages are chunked (about 2800 chars, never across pages).
+  nomic-embed-text embeddings ("search_document:" / "search_query:" prefixes) are stored as Float32 blobs in `chunks`.
+  Search is cosine over the project's chunks (top 6). docs:ask sends the extracts as `augment` (not saved) with the
+  resources/prompts/documents.md rules; citations are saved in meta.citations. Scanned PDFs (no text layer) are refused
+  with advice. Citations open the PDF at #page=N in its own window/session (src/main/pdf-viewer.ts), which can load only that file.

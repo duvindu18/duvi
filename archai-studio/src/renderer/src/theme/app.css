@@ -1968,3 +1968,76 @@ input[type='range'] {
 .script-dialog__err {
   color: var(--danger);
 }
+
+/* ---------- Documents ---------- */
+
+.docs {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  height: 100%;
+  min-height: 0;
+}
+
+.docs__list {
+  border-right: 1px solid var(--line);
+  padding: var(--s-5);
+  overflow: auto;
+  display: grid;
+  align-content: start;
+  gap: var(--s-3);
+}
+
+.docs__title {
+  font-size: var(--t-25);
+}
+
+.docs__files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.docs__files li {
+  display: grid;
+  gap: 2px;
+  padding: var(--s-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.docs__name {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.docs__status {
+  font-size: var(--t-13);
+  color: var(--text-2);
+}
+
+.docs__status--ready {
+  color: var(--accent);
+}
+
+.docs__status--failed {
+  color: var(--danger);
+}
+
+.docs__err {
+  overflow-wrap: anywhere;
+}
+
+.sources {
+  margin-top: var(--s-3);
+  padding-top: var(--s-2);
+  border-top: 1px solid var(--line);
+}
+
+.sources ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  font-size: var(--t-13);
+}

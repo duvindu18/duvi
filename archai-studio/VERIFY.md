@@ -117,3 +117,12 @@ Best tried on a PC or Windows user account without Ollama and ComfyUI, or untick
 4. If a skill has scripts, click **Review and run…**. You'll see the whole script first. Only approve it if you
    understand it.
 5. Switch a skill off and check it's no longer used in chat.
+
+## M8: Documents
+Needs `nomic-embed-text` (Settings → Downloads, or `ollama pull nomic-embed-text`).
+1. Open **Documents** and add a text PDF, for example the UDA regulations. It shows "Indexing…" and then
+   "Ready, N pages". A 200-page PDF takes a minute or two.
+2. Ask *What is the minimum setback from the road for a residential building?* The answer should quote the
+   text and cite [Document, p. N].
+3. Click a source under the answer. The PDF opens at that page. Check the answer against it.
+4. Add a scanned PDF (a photo-scan with no selectable text). It should say it can't be read, and why.

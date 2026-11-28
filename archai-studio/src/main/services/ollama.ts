@@ -134,6 +134,29 @@ export class OllamaClient {
     throw new OllamaError(`The download of ${model} stopped before it finished. Try again to resume it.`)
   }
 
+  /** Embeddings for a batch of texts (e.g. nomic-embed-text). */
+  async embed(model: string, input: string[], signal?: AbortSignal): Promise<number[][]> {
+    let res: Response
+    try {
+      res = await guardedFetch(`${this.base()}/api/embed`, 'local-ai', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ model, input }),
+        signal: signal ?? AbortSignal.timeout(120_000)
+      })
+    } catch {
+      throw new OllamaError("Ollama isn't running, so documents can't be read. Start Ollama, then try again.")
+    }
+    if (!res.ok) {
+      const detail = ((await res.json().catch(() => ({}))) as { error?: string }).error ?? ''
+      if (/not found/i.test(detail)) throw new OllamaError(`The embedding model "${model}" isn't downloaded. Add it in Settings → Downloads, or run: ollama pull ${model}`)
+      throw new OllamaError(explainOllamaError(detail) ?? `Ollama couldn't read the text (${res.status}${detail ? `: ${detail}` : ''}).`)
+    }
+    const j = (await res.json()) as { embeddings?: number[][] }
+    if (!j.embeddings || j.embeddings.length !== input.length) throw new OllamaError('Ollama returned no embeddings.')
+    return j.embeddings
+  }
+
   /** Asks Ollama to unload a model from video memory now. */
   async unload(model: string): Promise<void> {
     await guardedFetch(`${this.base()}/api/generate`, 'local-ai', {

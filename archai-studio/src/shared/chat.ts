@@ -19,6 +19,8 @@ export interface MessageMeta {
   durationMs?: number
   /** True when the reply was stopped before it finished. */
   stopped?: boolean
+  /** Documents answers: the numbered sources given to the model. */
+  citations?: import('./documents').Citation[]
 }
 
 export interface ChatMessage {

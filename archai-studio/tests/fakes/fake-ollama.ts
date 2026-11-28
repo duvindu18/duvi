@@ -57,9 +57,20 @@ export function startFakeOllama(opts: FakeOllamaOptions = {}): Promise<FakeServe
         if (req.model && !models.includes(req.model)) models.push(req.model)
       },
       'POST /api/embed': (_q, res, body) => {
-        const req = JSON.parse(body || '{}') as { input?: string | string[] }
+        const req = JSON.parse(body || '{}') as { input?: string | string[]; model?: string }
         const inputs = Array.isArray(req.input) ? req.input : [req.input ?? '']
-        json(res, 200, { embeddings: inputs.map((s) => Array.from({ length: 8 }, (_, i) => ((s.length + i) % 7) / 7)) })
+        // Word-hash vectors: texts sharing words point the same way, so search behaves sensibly in tests.
+        const vec = (t: string) => {
+          const v = new Array(64).fill(0)
+          for (const w of t.toLowerCase().replace(/^search_(query|document): /, '').match(/[a-z]{3,}/g) ?? []) {
+            let h = 0
+            for (const ch of w) h = (h * 31 + ch.charCodeAt(0)) % 64
+            v[h] += 1
+          }
+          return v
+        }
+        if (!models.some((m) => m.startsWith((req as { model?: string }).model ?? '?'))) return json(res, 404, { error: 'model not found' })
+        json(res, 200, { embeddings: inputs.map(vec) })
       }
     },
     opts.port

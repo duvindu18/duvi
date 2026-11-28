@@ -10,6 +10,7 @@ import type { CheckResult, ServicePing } from './checks'
 import type { ComponentId, ComponentStatus, DownloadProgress, DownloadRunDone } from './downloads'
 import type { FoundModelFile, RemoveResult } from './models'
 import type { ScriptRun, ScriptView, SkillInfo, SkillPreview } from './skills'
+import type { DocProgress, DocumentInfo } from './documents'
 import { BINDING_KEYS, GenerateSchema } from './images'
 import type { Bindings, ComfyModels, GalleryImage, GenerateRequest, ImageDone, ImageError, ImageMode, ImageProgress, PickedInput, WorkflowInfo } from './images'
 import { ScriptExplainSchema, ScriptFixSchema, ScriptGenerateSchema, ScriptSaveSchema } from './scripts'
@@ -60,7 +61,7 @@ export const requestSchemas = {
   'disk:free': z.object({ path: z.string().min(1).max(1000) }).strict(),
   'clipboard:writeText': z.object({ text: z.string().max(100_000) }).strict(),
   'chat:models': z.undefined(),
-  'chat:threads': z.object({ projectId: Id }).strict(),
+  'chat:threads': z.object({ projectId: Id, kind: z.enum(['chat', 'docs']).optional() }).strict(),
   'chat:history': z.object({ threadId: Id }).strict(),
   'chat:send': ChatSendSchema,
   'chat:cancel': z.object({ streamId: z.string().uuid() }).strict(),
@@ -117,7 +118,13 @@ export const requestSchemas = {
   'skills:cancelImport': z.object({ token: z.string().uuid() }).strict(),
   'skills:viewScript': z.object({ name: SkillName, path: z.string().min(1).max(300) }).strict(),
   /** sha256 is the fingerprint of the code you were shown; it must still match. */
-  'skills:runScript': z.object({ name: SkillName, path: z.string().min(1).max(300), sha256: z.string().regex(/^[0-9a-f]{64}$/), remember: z.boolean() }).strict()
+  'skills:runScript': z.object({ name: SkillName, path: z.string().min(1).max(300), sha256: z.string().regex(/^[0-9a-f]{64}$/), remember: z.boolean() }).strict(),
+  'docs:list': z.object({ projectId: Id }).strict(),
+  'docs:add': z.object({ projectId: Id }).strict(),
+  'docs:remove': z.object({ id: Id }).strict(),
+  'docs:retry': z.object({ id: Id }).strict(),
+  'docs:ask': ChatSendSchema,
+  'docs:open': z.object({ id: Id, page: z.number().int().min(1).max(100_000) }).strict()
 } satisfies Record<InvokeChannel, z.ZodType>
 
 export interface InvokeMap {
@@ -137,7 +144,7 @@ export interface InvokeMap {
   'disk:free': { req: { path: string }; res: { bytes: number | null } }
   'clipboard:writeText': { req: { text: string }; res: true }
   'chat:models': { req: undefined; res: ModelInfo[] }
-  'chat:threads': { req: { projectId: number }; res: Thread[] }
+  'chat:threads': { req: { projectId: number; kind?: 'chat' | 'docs' }; res: Thread[] }
   'chat:history': { req: { threadId: number }; res: ChatMessage[] }
   'chat:send': { req: ChatSend; res: ChatStarted }
   'chat:cancel': { req: { streamId: string }; res: boolean }
@@ -178,6 +185,12 @@ export interface InvokeMap {
   'skills:cancelImport': { req: { token: string }; res: true }
   'skills:viewScript': { req: { name: string; path: string }; res: ScriptView }
   'skills:runScript': { req: { name: string; path: string; sha256: string; remember: boolean }; res: ScriptRun }
+  'docs:list': { req: { projectId: number }; res: DocumentInfo[] }
+  'docs:add': { req: { projectId: number }; res: DocumentInfo[] }
+  'docs:remove': { req: { id: number }; res: true }
+  'docs:retry': { req: { id: number }; res: true }
+  'docs:ask': { req: ChatSend; res: ChatStarted }
+  'docs:open': { req: { id: number; page: number }; res: true }
 }
 
 export interface WorkflowImportPreview {
@@ -207,6 +220,7 @@ export interface EventMap {
   'images:error': ImageError
   'setup:progress': DownloadProgress
   'setup:done': DownloadRunDone
+  'docs:progress': DocProgress
 }
 
 /** Error shape returned across IPC (never a raw stack trace). */

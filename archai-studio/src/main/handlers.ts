@@ -20,6 +20,8 @@ import { defaultOllamaDir, inspectOllama } from './services/ollama-install'
 import { ModelFiles } from './features/model-files'
 import { keywordCandidates, parsePick, SkillsService, withSkills } from './features/skills'
 import { extractZip } from './services/win-tools'
+import { DOCUMENTS_PROMPT, DocumentsService } from './features/documents'
+import { openPdfViewer } from './pdf-viewer'
 import { existsSync } from 'node:fs'
 import { GpuCoordinator } from './services/gpu'
 import type { Handlers } from './ipc'
@@ -165,6 +167,15 @@ export function createHandlers(ctx: Context): Handlers {
     return withSkills(base, bodies, cfg.chat.contextLength)
   }
 
+  const documents = new DocumentsService({
+    repo: () => ctx.data.documents(),
+    projects,
+    ollama,
+    embedModel: () => ctx.settings.get().models.embed,
+    docsDir: () => join(dataFolder(), 'Documents'),
+    progress: (p) => broadcast('docs:progress', p)
+  })
+
   const chat = new ChatService({
     ollama,
     chats: () => ctx.data.chats(),
@@ -288,7 +299,7 @@ export function createHandlers(ctx: Context): Handlers {
         }))
         .sort((a, b) => a.name.localeCompare(b.name))
     },
-    'chat:threads': ({ projectId }) => ctx.data.chats().threads(projectId),
+    'chat:threads': ({ projectId, kind }) => ctx.data.chats().threads(projectId, kind ?? 'chat'),
     'chat:history': ({ threadId }) => ctx.data.chats().messages(threadId),
     'chat:send': (req, event) => chat.send(req, sinkFor(event)),
     'chat:cancel': ({ streamId }) => chat.cancel(streamId),
@@ -458,6 +469,33 @@ export function createHandlers(ctx: Context): Handlers {
     },
     'skills:viewScript': ({ name, path }) => skills.viewScript(name, path),
     'skills:runScript': ({ name, path, sha256, remember }) => skills.runScript(name, path, sha256, remember),
+
+    'docs:list': ({ projectId }) => ctx.data.documents().list(projectId),
+    'docs:add': async ({ projectId }) => {
+      const win = parentWindow()
+      const opts = { title: 'Add PDFs to this project', properties: ['openFile' as const, 'multiSelections' as const], filters: [{ name: 'PDF', extensions: ['pdf'] }] }
+      const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+      if (!r.canceled) for (const f of r.filePaths) documents.add(projectId, f)
+      return ctx.data.documents().list(projectId)
+    },
+    'docs:remove': ({ id }) => {
+      documents.remove(id)
+      return true as const
+    },
+    'docs:retry': ({ id }) => {
+      documents.retry(id)
+      return true as const
+    },
+    'docs:ask': async (req, event) => {
+      const { augment, citations } = await documents.sources(req.projectId, req.text)
+      return chat.send(req, sinkFor(event), { base: DOCUMENTS_PROMPT, kind: 'docs', augment, meta: { citations }, noSkills: true })
+    },
+    'docs:open': ({ id, page }) => {
+      const doc = ctx.data.documents().get(id)
+      if (!doc || !existsSync(doc.path)) throw new Error('That document is no longer in the project folder.')
+      openPdfViewer(doc.path, page, doc.name)
+      return true as const
+    },
     'gallery:trash': async ({ id }) => {
       const row = ctx.data.images().get(id)
       if (!row) throw new Error('That image is no longer in the gallery.')

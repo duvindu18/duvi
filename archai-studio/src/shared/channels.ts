@@ -62,10 +62,16 @@ export const INVOKE_CHANNELS = [
   'skills:confirmImport',
   'skills:cancelImport',
   'skills:viewScript',
-  'skills:runScript'
+  'skills:runScript',
+  'docs:list',
+  'docs:add',
+  'docs:remove',
+  'docs:retry',
+  'docs:ask',
+  'docs:open'
 ] as const
 
-export const EVENT_CHANNELS = ['chat:chunk', 'chat:done', 'chat:error', 'gpu:state', 'images:progress', 'images:done', 'images:error', 'setup:progress', 'setup:done'] as const
+export const EVENT_CHANNELS = ['chat:chunk', 'chat:done', 'chat:error', 'gpu:state', 'images:progress', 'images:done', 'images:error', 'setup:progress', 'setup:done', 'docs:progress'] as const
 
 export type InvokeChannel = (typeof INVOKE_CHANNELS)[number]
 export type EventChannel = (typeof EVENT_CHANNELS)[number]

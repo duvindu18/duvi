@@ -7,7 +7,7 @@ const MAIN: { id: Section; icon: () => React.JSX.Element; later?: string }[] = [
   { id: 'scripts', icon: IconScript },
   { id: 'visual', icon: IconVisual },
   { id: 'skills', icon: IconSkills },
-  { id: 'documents', icon: IconDocs, later: 'Phase 2' }
+  { id: 'documents', icon: IconDocs }
 ]
 
 export function Rail() {
