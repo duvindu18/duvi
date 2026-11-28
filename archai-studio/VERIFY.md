@@ -126,3 +126,6 @@ Needs `nomic-embed-text` (Settings → Downloads, or `ollama pull nomic-embed-te
    text and cite [Document, p. N].
 3. Click a source under the answer. The PDF opens at that page. Check the answer against it.
 4. Add a scanned PDF (a photo-scan with no selectable text). It should say it can't be read, and why.
+5. **Area schedule** tab: add a few rooms on two levels and check the totals. **Export to Excel…**, open it, change an
+   area, and the level totals and grand total should update (they're formulas).
+6. **Report** tab: write a short introduction, pick a few renders, then export to Word and to PDF. Open both.

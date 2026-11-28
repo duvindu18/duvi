@@ -4,6 +4,8 @@ import type { DocProgress, DocumentInfo } from '@shared/documents'
 import { Markdown } from '../../components/Markdown'
 import { call, errorText } from '../../lib/ipc'
 import { useApp } from '../../state/AppState'
+import { AreaSchedule } from './AreaSchedule'
+import { Report } from './Report'
 
 const EXAMPLES = ['What is the minimum setback from the road for a residential building?', 'What does the client brief say about the number of bedrooms and parking?']
 
@@ -19,6 +21,7 @@ export function DocumentsPage() {
   const [text, setText] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [removing, setRemoving] = useState<DocumentInfo | null>(null)
+  const [tab, setTab] = useState<'ask' | 'areas' | 'report'>('ask')
   const streamRef = useRef<string | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
 
@@ -153,7 +156,23 @@ export function DocumentsPage() {
         )}
       </aside>
 
-      <section className="chat__main">
+      <section className="chat__main docs__main">
+        <div className="docs__tabs segmented" role="tablist" aria-label="Documents">
+          {(
+            [
+              ['ask', 'Ask your documents'],
+              ['areas', 'Area schedule'],
+              ['report', 'Report']
+            ] as const
+          ).map(([id, label]) => (
+            <button key={id} type="button" role="tab" aria-selected={tab === id} aria-pressed={tab === id} onClick={() => setTab(id)} data-testid={`docs-tab-${id}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {tab === 'areas' && <div className="docs__pane"><AreaSchedule projectId={projectId} /></div>}
+        {tab === 'report' && <div className="docs__pane"><Report projectId={projectId} /></div>}
+        {tab === 'ask' && (<>
         <div className="chat__scroll" ref={scroller}>
           <div className="transcript">
             {messages.length === 0 && !live && (
@@ -223,6 +242,7 @@ export function DocumentsPage() {
           <button type="button" className="btn btn--primary" onClick={() => void ask()} disabled={!text.trim() || !!live || ready === 0} data-testid="docs-ask">Ask</button>
         </div>
         <p className="composer__note">Answers quote your documents but can still miss conditions on other pages. Check the cited page before relying on it.</p>
+        </>)}
       </section>
       {removing && <RemoveDoc doc={removing} onClose={() => setRemoving(null)} onDone={() => { setRemoving(null); reload() }} />}
     </div>

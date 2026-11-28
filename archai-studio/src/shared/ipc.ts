@@ -11,6 +11,7 @@ import type { ComponentId, ComponentStatus, DownloadProgress, DownloadRunDone } 
 import type { FoundModelFile, RemoveResult } from './models'
 import type { ScriptRun, ScriptView, SkillInfo, SkillPreview } from './skills'
 import type { DocProgress, DocumentInfo } from './documents'
+import { AreaRowSchema, ReportOptionsSchema, type AreaRow, type ReportOptions } from './exports'
 import { BINDING_KEYS, GenerateSchema } from './images'
 import type { Bindings, ComfyModels, GalleryImage, GenerateRequest, ImageDone, ImageError, ImageMode, ImageProgress, PickedInput, WorkflowInfo } from './images'
 import { ScriptExplainSchema, ScriptFixSchema, ScriptGenerateSchema, ScriptSaveSchema } from './scripts'
@@ -124,7 +125,12 @@ export const requestSchemas = {
   'docs:remove': z.object({ id: Id }).strict(),
   'docs:retry': z.object({ id: Id }).strict(),
   'docs:ask': ChatSendSchema,
-  'docs:open': z.object({ id: Id, page: z.number().int().min(1).max(100_000) }).strict()
+  'docs:open': z.object({ id: Id, page: z.number().int().min(1).max(100_000) }).strict(),
+  'areas:get': z.object({ projectId: Id }).strict(),
+  'areas:save': z.object({ projectId: Id, rows: z.array(AreaRowSchema).max(2000) }).strict(),
+  'export:xlsx': z.object({ projectId: Id }).strict(),
+  'export:docx': ReportOptionsSchema,
+  'export:pdf': ReportOptionsSchema
 } satisfies Record<InvokeChannel, z.ZodType>
 
 export interface InvokeMap {
@@ -191,6 +197,11 @@ export interface InvokeMap {
   'docs:retry': { req: { id: number }; res: true }
   'docs:ask': { req: ChatSend; res: ChatStarted }
   'docs:open': { req: { id: number; page: number }; res: true }
+  'areas:get': { req: { projectId: number }; res: AreaRow[] }
+  'areas:save': { req: { projectId: number; rows: AreaRow[] }; res: true }
+  'export:xlsx': { req: { projectId: number }; res: FileOpResult }
+  'export:docx': { req: ReportOptions; res: FileOpResult }
+  'export:pdf': { req: ReportOptions; res: FileOpResult }
 }
 
 export interface WorkflowImportPreview {

@@ -113,5 +113,17 @@ export const MIGRATIONS: string[] = [
     embedding   BLOB NOT NULL
   );
   CREATE INDEX chunks_document ON chunks(document_id);
+  `,
+  /* 7: area schedule rows */ `
+  CREATE TABLE area_rows (
+    id          INTEGER PRIMARY KEY,
+    project_id  INTEGER NOT NULL REFERENCES projects(id),
+    sort        INTEGER NOT NULL,
+    level       TEXT NOT NULL,
+    room        TEXT NOT NULL,
+    use         TEXT NOT NULL,
+    area        REAL NOT NULL
+  );
+  CREATE INDEX area_rows_project ON area_rows(project_id, sort);
   `
 ]

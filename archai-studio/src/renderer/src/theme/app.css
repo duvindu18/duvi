@@ -2041,3 +2041,101 @@ input[type='range'] {
   gap: 2px;
   font-size: var(--t-13);
 }
+
+.docs__main {
+  grid-template-rows: auto 1fr auto auto;
+}
+
+.docs__tabs {
+  margin: var(--s-4) var(--s-7) 0;
+}
+
+.docs__pane {
+  overflow: auto;
+  padding: var(--s-5) var(--s-7) var(--s-6);
+  min-height: 0;
+}
+
+.areas__table {
+  width: 100%;
+  max-width: 900px;
+  border-collapse: collapse;
+}
+
+.areas__table th {
+  text-align: left;
+  font-weight: 500;
+  font-size: var(--t-13);
+  color: var(--text-2);
+  padding: var(--s-2) var(--s-1);
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.areas__table td {
+  padding: 3px var(--s-1);
+}
+
+.areas__table .n,
+.areas__table input.n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.areas__table th:nth-child(4) {
+  width: 130px;
+}
+
+.areas__table th:last-child {
+  width: 40px;
+}
+
+.areas__sub td,
+.areas__tot td {
+  padding: var(--s-2) var(--s-1);
+  border-top: 1px solid var(--line);
+  font-weight: 500;
+}
+
+.areas__tot td {
+  border-top-color: var(--line-strong);
+}
+
+.report {
+  display: grid;
+  gap: var(--s-4);
+  max-width: 760px;
+}
+
+.report__pick {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: var(--s-2);
+}
+
+.report__pick label {
+  position: relative;
+  display: block;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+.report__pick label.on {
+  border-color: var(--accent);
+}
+
+.report__pick input {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  accent-color: var(--accent);
+}
+
+.report__pick img {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  display: block;
+}

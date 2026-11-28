@@ -132,3 +132,8 @@ The owner is an architect, not a developer: explain decisions in plain language.
   Search is cosine over the project's chunks (top 6). docs:ask sends the extracts as `augment` (not saved) with the
   resources/prompts/documents.md rules; citations are saved in meta.citations. Scanned PDFs (no text layer) are refused
   with advice. Citations open the PDF at #page=N in its own window/session (src/main/pdf-viewer.ts), which can load only that file.
+- M8 exports (src/main/features/exports.ts): area schedule rows per project (area_rows table, edited in Documents → Area
+  schedule) go to .xlsx via exceljs: Arial, blue input cells, #,##0.00, SUM + SUMIFS formulas (never typed totals),
+  verified with the xlsx skill's recalc.py (0 errors). The project report goes to .docx via the docx library (A4, DXA
+  table widths, CLEAR shading, styled Title/Heading1, bullet numbering) and to PDF through Chromium printToPDF of the
+  same content as HTML, in a hidden window with scripts off (src/main/pdf-print.ts). Publisher line: Seedform.

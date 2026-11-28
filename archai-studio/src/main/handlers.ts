@@ -22,6 +22,10 @@ import { keywordCandidates, parsePick, SkillsService, withSkills } from './featu
 import { extractZip } from './services/win-tools'
 import { DOCUMENTS_PROMPT, DocumentsService } from './features/documents'
 import { openPdfViewer } from './pdf-viewer'
+import { buildAreaXlsx, buildReportDocx, buildReportHtml, type ReportData } from './features/exports'
+import { htmlToPdf } from './pdf-print'
+import type { ReportOptions } from '@shared/exports'
+import { pngSize } from './services/png'
 import { existsSync } from 'node:fs'
 import { GpuCoordinator } from './services/gpu'
 import type { Handlers } from './ipc'
@@ -175,6 +179,40 @@ export function createHandlers(ctx: Context): Handlers {
     docsDir: () => join(dataFolder(), 'Documents'),
     progress: (p) => broadcast('docs:progress', p)
   })
+
+  /** Asks where to save, then writes the file. */
+  const saveAs = async (defaultName: string, ext: string, label: string, bytes: () => Promise<Buffer>) => {
+    const win = parentWindow()
+    const opts = { title: `Save ${label}`, defaultPath: join(app.getPath('documents'), defaultName), filters: [{ name: label, extensions: [ext] }] }
+    const r = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
+    if (r.canceled || !r.filePath) return { done: false as const }
+    writeFileSync(r.filePath, await bytes())
+    return { done: true as const, path: r.filePath }
+  }
+  const fileSlug = (s: string) => s.replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 80) || 'Project'
+
+  const reportData = (o: ReportOptions): ReportData => {
+    const project = projects().get(o.projectId)
+    if (!project) throw new Error('That project no longer exists.')
+    const imgRepo = ctx.data.images()
+    const images = o.imageIds.flatMap((id) => {
+      const row = imgRepo.get(id)
+      if (!row || row.project_id !== project.id || !existsSync(row.path)) return []
+      const png = readFileSync(row.path)
+      const size = pngSize(png) ?? { width: row.width ?? 1216, height: row.height ?? 832 }
+      return [{ png, ...size, caption: `${row.description || row.positive.slice(0, 140)}. Seed ${row.seed}${row.model ? `, ${row.model}` : ''}.` }]
+    })
+    return {
+      title: o.title,
+      project: project.name,
+      publisher: 'Seedform',
+      date: new Date(),
+      intro: o.intro,
+      areas: o.includeAreas ? ctx.data.areas().list(project.id) : null,
+      images,
+      documents: o.includeDocuments ? ctx.data.documents().list(project.id).filter((d) => d.status === 'ready').map((d) => ({ name: d.name, pages: d.pages })) : null
+    }
+  }
 
   const chat = new ChatService({
     ollama,
@@ -489,6 +527,24 @@ export function createHandlers(ctx: Context): Handlers {
     'docs:ask': async (req, event) => {
       const { augment, citations } = await documents.sources(req.projectId, req.text)
       return chat.send(req, sinkFor(event), { base: DOCUMENTS_PROMPT, kind: 'docs', augment, meta: { citations }, noSkills: true })
+    },
+    'areas:get': ({ projectId }) => ctx.data.areas().list(projectId),
+    'areas:save': ({ projectId, rows }) => {
+      ctx.data.areas().save(projectId, rows)
+      return true as const
+    },
+    'export:xlsx': async ({ projectId }) => {
+      const project = projects().get(projectId)
+      if (!project) throw new Error('That project no longer exists.')
+      return saveAs(`${fileSlug(project.name)} area schedule.xlsx`, 'xlsx', 'Excel workbook', () => buildAreaXlsx(project.name, ctx.data.areas().list(projectId)))
+    },
+    'export:docx': async (o) => {
+      const data = reportData(o)
+      return saveAs(`${fileSlug(data.project)} ${fileSlug(o.title)}.docx`, 'docx', 'Word document', () => buildReportDocx(data))
+    },
+    'export:pdf': async (o) => {
+      const data = reportData(o)
+      return saveAs(`${fileSlug(data.project)} ${fileSlug(o.title)}.pdf`, 'pdf', 'PDF', () => htmlToPdf(buildReportHtml(data)))
     },
     'docs:open': ({ id, page }) => {
       const doc = ctx.data.documents().get(id)

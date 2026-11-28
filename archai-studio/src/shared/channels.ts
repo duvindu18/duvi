@@ -68,7 +68,12 @@ export const INVOKE_CHANNELS = [
   'docs:remove',
   'docs:retry',
   'docs:ask',
-  'docs:open'
+  'docs:open',
+  'areas:get',
+  'areas:save',
+  'export:xlsx',
+  'export:docx',
+  'export:pdf'
 ] as const
 
 export const EVENT_CHANNELS = ['chat:chunk', 'chat:done', 'chat:error', 'gpu:state', 'images:progress', 'images:done', 'images:error', 'setup:progress', 'setup:done', 'docs:progress'] as const
