@@ -52,7 +52,17 @@ export const INVOKE_CHANNELS = [
   'comfy:start',
   'comfy:stop',
   'models:findFlux',
-  'models:remove'
+  'models:remove',
+  'skills:list',
+  'skills:read',
+  'skills:toggle',
+  'skills:remove',
+  'skills:previewGithub',
+  'skills:previewLocal',
+  'skills:confirmImport',
+  'skills:cancelImport',
+  'skills:viewScript',
+  'skills:runScript'
 ] as const
 
 export const EVENT_CHANNELS = ['chat:chunk', 'chat:done', 'chat:error', 'gpu:state', 'images:progress', 'images:done', 'images:error', 'setup:progress', 'setup:done'] as const

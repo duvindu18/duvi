@@ -9,6 +9,7 @@ import { ChatSendSchema, type ChatSend } from './chat'
 import type { CheckResult, ServicePing } from './checks'
 import type { ComponentId, ComponentStatus, DownloadProgress, DownloadRunDone } from './downloads'
 import type { FoundModelFile, RemoveResult } from './models'
+import type { ScriptRun, ScriptView, SkillInfo, SkillPreview } from './skills'
 import { BINDING_KEYS, GenerateSchema } from './images'
 import type { Bindings, ComfyModels, GalleryImage, GenerateRequest, ImageDone, ImageError, ImageMode, ImageProgress, PickedInput, WorkflowInfo } from './images'
 import { ScriptExplainSchema, ScriptFixSchema, ScriptGenerateSchema, ScriptSaveSchema } from './scripts'
@@ -38,6 +39,7 @@ export interface NetProbeResult {
 export type FileOpResult = { done: true; path: string } | { done: false }
 
 const Id = z.number().int().positive()
+const SkillName = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/)
 const ComponentIdSchema = z.enum(['ollama-app', 'gpt-oss-20b', 'nomic-embed', 'comfyui', 'sdxl-base', 'sdxl-canny', 'realesrgan', 'flux-schnell'])
 
 export const requestSchemas = {
@@ -103,7 +105,19 @@ export const requestSchemas = {
   'comfy:stop': z.undefined(),
   'models:findFlux': z.undefined(),
   /** Ids from the latest models:findFlux search only. */
-  'models:remove': z.object({ ids: z.array(z.string().uuid()).min(1).max(200), permanent: z.boolean() }).strict()
+  'models:remove': z.object({ ids: z.array(z.string().uuid()).min(1).max(200), permanent: z.boolean() }).strict(),
+  'skills:list': z.undefined(),
+  'skills:read': z.object({ name: SkillName }).strict(),
+  'skills:toggle': z.object({ name: SkillName, enabled: z.boolean() }).strict(),
+  'skills:remove': z.object({ name: SkillName }).strict(),
+  /** Downloads only when you click Preview (purpose github-import). */
+  'skills:previewGithub': z.object({ url: z.string().trim().url('Paste a GitHub link.').max(500) }).strict(),
+  'skills:previewLocal': z.object({ kind: z.enum(['folder', 'zip']) }).strict(),
+  'skills:confirmImport': z.object({ token: z.string().uuid() }).strict(),
+  'skills:cancelImport': z.object({ token: z.string().uuid() }).strict(),
+  'skills:viewScript': z.object({ name: SkillName, path: z.string().min(1).max(300) }).strict(),
+  /** sha256 is the fingerprint of the code you were shown; it must still match. */
+  'skills:runScript': z.object({ name: SkillName, path: z.string().min(1).max(300), sha256: z.string().regex(/^[0-9a-f]{64}$/), remember: z.boolean() }).strict()
 } satisfies Record<InvokeChannel, z.ZodType>
 
 export interface InvokeMap {
@@ -154,6 +168,16 @@ export interface InvokeMap {
   'comfy:stop': { req: undefined; res: true }
   'models:findFlux': { req: undefined; res: { modelsDir: string | null; files: FoundModelFile[] } }
   'models:remove': { req: { ids: string[]; permanent: boolean }; res: RemoveResult }
+  'skills:list': { req: undefined; res: SkillInfo[] }
+  'skills:read': { req: { name: string }; res: string }
+  'skills:toggle': { req: { name: string; enabled: boolean }; res: SkillInfo[] }
+  'skills:remove': { req: { name: string }; res: SkillInfo[] }
+  'skills:previewGithub': { req: { url: string }; res: SkillPreview }
+  'skills:previewLocal': { req: { kind: 'folder' | 'zip' }; res: SkillPreview | null }
+  'skills:confirmImport': { req: { token: string }; res: SkillInfo }
+  'skills:cancelImport': { req: { token: string }; res: true }
+  'skills:viewScript': { req: { name: string; path: string }; res: ScriptView }
+  'skills:runScript': { req: { name: string; path: string; sha256: string; remember: boolean }; res: ScriptRun }
 }
 
 export interface WorkflowImportPreview {

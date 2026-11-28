@@ -75,5 +75,21 @@ export const MIGRATIONS: string[] = [
     bindings    TEXT NOT NULL,
     created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
   );
+  `,
+  /* 5: skills */ `
+  CREATE TABLE skills_state (
+    name        TEXT PRIMARY KEY,
+    enabled     INTEGER NOT NULL DEFAULT 1,
+    source      TEXT NOT NULL,
+    source_url  TEXT,
+    imported_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE TABLE skill_script_approvals (
+    skill       TEXT NOT NULL,
+    path        TEXT NOT NULL,
+    sha256      TEXT NOT NULL,
+    approved_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    PRIMARY KEY (skill, path)
+  );
   `
 ]

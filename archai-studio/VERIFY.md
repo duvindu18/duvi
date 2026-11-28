@@ -106,3 +106,14 @@ Best tried on a PC or Windows user account without Ollama and ComfyUI, or untick
 4. Afterwards: Settings → ComfyUI shows the folder, with Start/Stop buttons and "Start ComfyUI when ArchAI Studio
    opens". Visual Studio should list sd_xl_base_1.0 and the xinsir ControlNet.
 5. If you have your own ComfyUI, use "Choose your ComfyUI folder" so image models go into its models folder.
+
+## M6: Skills
+1. Open **Skills**. You should see four built-in skills, all on.
+2. In Chat, ask *Write a design statement for a courtyard house on a sloping site in Kandy*. Under the answer you
+   should see "Skills used: design-statement-writing".
+3. Import a skill from GitHub: paste a link to a skill folder, for example from
+   https://github.com/anthropics/skills (a folder under `skills/`), and click **Preview from GitHub**. Read the
+   preview, then add it.
+4. If a skill has scripts, click **Review and run…**. You'll see the whole script first. Only approve it if you
+   understand it.
+5. Switch a skill off and check it's no longer used in chat.

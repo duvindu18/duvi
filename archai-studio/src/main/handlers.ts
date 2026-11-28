@@ -18,6 +18,8 @@ import { ComfyProcess, isPortableComfy } from './services/comfy-process'
 import { extract7z, runInstaller, verifySignature } from './services/win-tools'
 import { defaultOllamaDir, inspectOllama } from './services/ollama-install'
 import { ModelFiles } from './features/model-files'
+import { keywordCandidates, parsePick, SkillsService, withSkills } from './features/skills'
+import { extractZip } from './services/win-tools'
 import { existsSync } from 'node:fs'
 import { GpuCoordinator } from './services/gpu'
 import type { Handlers } from './ipc'
@@ -122,12 +124,54 @@ export function createHandlers(ctx: Context): Handlers {
     return { progress: (p: unknown) => send('setup:progress', p), done: (d: unknown) => send('setup:done', d) }
   }
 
+  const skills = new SkillsService({
+    repo: () => ctx.data.skills(),
+    skillsDir: () => join(dataFolder(), 'Skills'),
+    quarantineDir: () => join(app.getPath('userData'), 'quarantine'),
+    fetch: (url, init) => guardedFetch(url, 'github-import', init),
+    extractZip
+  })
+
+  /**
+   * Chooses up to 3 enabled skills for a message: a quick word match first, then the
+   * local model confirms which actually help. Their instructions go into the system prompt.
+   */
+  const pickSkills = async (base: string, userText: string): Promise<{ prompt: string; skills: string[] }> => {
+    const cfg = ctx.settings.get()
+    if (!cfg.skills.autoPick) return { prompt: base, skills: [] }
+    const enabled = skills.list().filter((s) => s.enabled && s.description)
+    const candidates = keywordCandidates(enabled, userText).slice(0, 8)
+    if (!candidates.length) return { prompt: base, skills: [] }
+    let chosen: string[] = candidates.slice(0, 2)
+    try {
+      const list = enabled.filter((s) => candidates.includes(s.name)).map((s) => `- ${s.name}: ${s.description}`).join('\n')
+      let reply = ''
+      for await (const c of ollama.chat({
+        model: cfg.models.chat,
+        numCtx: 4096,
+        think: cfg.models.chat.startsWith('gpt-oss') ? 'low' : undefined,
+        messages: [
+          { role: 'system', content: `Choose which of these skills would help answer the user's message. Reply with JSON only: {"skills": ["name", ...]} with 0 to 3 names from this list.\n${list}` },
+          { role: 'user', content: userText.slice(0, 4000) }
+        ]
+      })) {
+        reply += c.message?.content ?? ''
+      }
+      chosen = parsePick(reply, candidates) ?? chosen
+    } catch {
+      /* keep the word-match choice */
+    }
+    const bodies = chosen.map((name) => ({ name, body: skills.body(name) ?? '' })).filter((b) => b.body)
+    return withSkills(base, bodies, cfg.chat.contextLength)
+  }
+
   const chat = new ChatService({
     ollama,
     chats: () => ctx.data.chats(),
     projects,
     gpu,
-    numCtx: () => ctx.settings.get().chat.contextLength
+    numCtx: () => ctx.settings.get().chat.contextLength,
+    systemPrompt: pickSkills
   })
 
   return {
@@ -384,6 +428,36 @@ export function createHandlers(ctx: Context): Handlers {
       return { modelsDir: dir, files: dir && existsSync(dir) ? modelFiles.findFlux(dir) : [] }
     },
     'models:remove': ({ ids, permanent }) => modelFiles.remove(ids, permanent),
+
+    'skills:list': () => skills.list(),
+    'skills:read': ({ name }) => skills.readSkillMd(name),
+    'skills:toggle': ({ name, enabled }) => {
+      skills.setEnabled(name, enabled)
+      return skills.list()
+    },
+    'skills:remove': ({ name }) => {
+      skills.remove(name)
+      return skills.list()
+    },
+    'skills:previewGithub': ({ url }) => skills.previewGithub(url),
+    'skills:previewLocal': async ({ kind }) => {
+      const win = parentWindow()
+      const opts =
+        kind === 'folder'
+          ? { title: 'Choose a skill folder (it contains SKILL.md)', properties: ['openDirectory' as const] }
+          : { title: 'Choose a skill .zip', properties: ['openFile' as const], filters: [{ name: 'Zip', extensions: ['zip'] }] }
+      const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+      const p = r.filePaths[0]
+      if (r.canceled || !p) return null
+      return skills.previewLocal(p)
+    },
+    'skills:confirmImport': ({ token }) => skills.confirmImport(token),
+    'skills:cancelImport': ({ token }) => {
+      skills.cancelImport(token)
+      return true as const
+    },
+    'skills:viewScript': ({ name, path }) => skills.viewScript(name, path),
+    'skills:runScript': ({ name, path, sha256, remember }) => skills.runScript(name, path, sha256, remember),
     'gallery:trash': async ({ id }) => {
       const row = ctx.data.images().get(id)
       if (!row) throw new Error('That image is no longer in the gallery.')

@@ -37,6 +37,8 @@ export const SettingsSchema = z.object({
     autoRefine: z.boolean()
   }),
   folders: z.object({ data: FolderPath, gallery: FolderPath.nullable() }),
+  /** Let the model pick relevant skills for each message. */
+  skills: z.object({ autoPick: z.boolean() }),
   /** A ComfyUI installed by ArchAI Studio, and where to put image models. */
   comfy: z.object({ managedDir: FolderPath.nullable(), modelsDir: FolderPath.nullable(), autoStart: z.boolean() }),
   activeProjectId: z.number().int().positive().nullable()
@@ -54,6 +56,7 @@ export const SettingsPatchSchema = z
     images: SettingsSchema.shape.images.partial(),
     folders: SettingsSchema.shape.folders.partial(),
     comfy: SettingsSchema.shape.comfy.partial(),
+    skills: SettingsSchema.shape.skills.partial(),
     activeProjectId: SettingsSchema.shape.activeProjectId
   })
   .partial()
@@ -72,6 +75,7 @@ export function defaultSettings(dataDir: string): Settings {
     images: { byWorkflow: {}, showFlux: true, autoRefine: false },
     folders: { data: dataDir, gallery: null },
     comfy: { managedDir: null, modelsDir: null, autoStart: true },
+    skills: { autoPick: true },
     activeProjectId: null
   }
 }
@@ -90,7 +94,8 @@ export function applyPatch(s: Settings, p: Patch): Settings {
     gpu: { ...s.gpu, ...p.gpu },
     images: { ...s.images, ...p.images },
     folders: { ...s.folders, ...p.folders },
-    comfy: { ...s.comfy, ...p.comfy }
+    comfy: { ...s.comfy, ...p.comfy },
+    skills: { ...s.skills, ...p.skills }
   })
 }
 

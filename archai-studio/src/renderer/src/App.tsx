@@ -7,6 +7,7 @@ import { SetupWizard } from './pages/Setup'
 import { SettingsPage } from './pages/Settings'
 import { StartProject } from './pages/StartProject'
 import { VisualPage } from './pages/visual/Visual'
+import { SkillsPage } from './pages/skills/Skills'
 import { AppStateProvider, useApp } from './state/AppState'
 
 // The code editor (Monaco) is large, so it loads the first time Script Studio opens.
@@ -26,6 +27,7 @@ function Main() {
       </Suspense>
     )
   else if (section === 'visual') page = <VisualPage key={activeProject.id} />
+  else if (section === 'skills') page = <SkillsPage />
   else page = <Later section={section} />
   const flush = (section === 'chat' || section === 'scripts' || section === 'visual') && activeProject
   return (

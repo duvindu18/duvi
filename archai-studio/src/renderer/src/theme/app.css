@@ -1893,3 +1893,78 @@ input[type='range'] {
   padding: 0 var(--s-2);
   white-space: nowrap;
 }
+
+/* ---------- Skills ---------- */
+
+.skills {
+  max-width: 900px;
+}
+
+.skills__section {
+  margin-top: var(--s-6);
+}
+
+.skill-row {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  gap: var(--s-3);
+  align-items: start;
+}
+
+.skill-row__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.skill-row__actions {
+  display: flex;
+  gap: var(--s-1);
+}
+
+.skill-preview {
+  margin-top: var(--s-6);
+  padding: var(--s-5);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+}
+
+.skill-preview__raw,
+.script-dialog__code,
+.script-dialog__out pre {
+  font-family: var(--font-code);
+  font-size: var(--t-13);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  padding: var(--s-3);
+  max-height: 40vh;
+  overflow: auto;
+  margin: 0;
+}
+
+.skill-read,
+.script-dialog {
+  width: min(860px, 94vw);
+}
+
+.skill-read__body {
+  max-height: 64vh;
+  overflow: auto;
+}
+
+.script-dialog {
+  display: none;
+}
+
+.script-dialog[open] {
+  display: grid;
+  gap: var(--s-3);
+}
+
+.script-dialog__err {
+  color: var(--danger);
+}

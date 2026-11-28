@@ -59,3 +59,8 @@ export function extract7z(archive: string, destDir: string, onPct: (pct: number)
     p.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`Unpacking failed (7-Zip code ${code}). ${err.trim().slice(0, 200)}`))))
   })
 }
+
+/** Unzips with the bundled 7-Zip (skills import). */
+export function extractZip(archive: string, destDir: string): Promise<void> {
+  return extract7z(archive, destDir, () => {})
+}

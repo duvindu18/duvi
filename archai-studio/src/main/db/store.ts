@@ -10,6 +10,7 @@ import { ChatRepo } from './chat-repo'
 import { ImagesRepo } from './images-repo'
 import { ProjectsRepo } from './projects-repo'
 import { ScriptsRepo } from './scripts-repo'
+import { SkillsRepo } from './skills-repo'
 
 export class DataStore {
   private db: Db | null = null
@@ -17,6 +18,7 @@ export class DataStore {
   private chatRepo: ChatRepo | null = null
   private scriptsRepo: ScriptsRepo | null = null
   private imagesRepo: ImagesRepo | null = null
+  private skillsRepo: SkillsRepo | null = null
   private openedAt: string | null = null
 
   constructor(private readonly dataDir: () => string) {}
@@ -50,6 +52,12 @@ export class DataStore {
     return this.imagesRepo
   }
 
+  skills(): SkillsRepo {
+    this.projects()
+    this.skillsRepo ??= new SkillsRepo(this.db!)
+    return this.skillsRepo
+  }
+
   /** The folder the open database lives in (null until first use). */
   openFolder(): string | null {
     return this.openedAt
@@ -62,5 +70,6 @@ export class DataStore {
     this.chatRepo = null
     this.scriptsRepo = null
     this.imagesRepo = null
+    this.skillsRepo = null
   }
 }

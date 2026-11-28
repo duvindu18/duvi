@@ -117,3 +117,12 @@ The owner is an architect, not a developer: explain decisions in plain language.
   and seed. Mode 'refine' (not a tab). From the image detail panel, or automatically after each render
   (settings.images.autoRefine). Real-ESRGAN x4plus comes from lllyasviel/Annotators (byte-identical to the official
   GitHub v0.1.0 file, sha256 4fa0d389…), BSD-3. The SDXL text template uses CFG 5.5.
+- M6 Skills (src/main/features/skills.ts): 4 bundled skills in resources/skills/*/SKILL.md (bundled via import.meta.glob raw),
+  user skills in <data>/Skills/<name>/, state in skills_state, approvals in skill_script_approvals (sha256-bound).
+  Import: GitHub link (api.github.com for the default branch, then codeload zip; purpose github-import, on click only), a
+  folder or a zip, always into userData/quarantine/<token> first, then preview (SKILL.md + every file, scripts flagged),
+  then confirm moves it into Skills. Limits: 300 files, 25 MB, SKILL.md 200 KB; symlinks skipped; paths can't escape.
+  Chat/scripts: ChatService systemPrompt = pickSkills: keyword shortlist, then the local model picks 0–3 (JSON), and
+  bodies are injected within 25% of num_ctx; meta.skills is shown as "Skills used". Scripts: only .py/.ps1, only from the
+  Skills page dialog that shows the full code + SHA-256; refused if the file changed since viewing; 2-minute timeout.
+  The model can never run scripts.
