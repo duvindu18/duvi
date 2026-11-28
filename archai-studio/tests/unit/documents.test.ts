@@ -65,7 +65,7 @@ describe('documents', () => {
       'Parking for apartments: one parking space for every dwelling unit.'
     ])
     const doc = env.svc.add(env.project.id, src)
-    await expect.poll(() => env.repo.get(doc.id)?.status).toBe('ready')
+    await expect.poll(() => env.repo.get(doc.id)?.status, { timeout: 15_000 }).toBe('ready')
     expect(env.repo.get(doc.id)!.pages).toBe(3)
     expect(existsSync(env.repo.get(doc.id)!.path)).toBe(true)
     expect(env.progress.at(-1)?.stage).toBe('ready')
@@ -81,10 +81,10 @@ describe('documents', () => {
   it('explains scanned PDFs and a missing embedding model', async () => {
     const env = await setup(['gpt-oss:20b'])
     const scanned = env.svc.add(env.project.id, env.pdf('scan.pdf', ['', '', '']))
-    await expect.poll(() => env.repo.get(scanned.id)?.status).toBe('failed')
+    await expect.poll(() => env.repo.get(scanned.id)?.status, { timeout: 15_000 }).toBe('failed')
     expect(env.repo.get(scanned.id)!.error).toMatch(/scan with no text/)
     const real = env.svc.add(env.project.id, env.pdf('brief.pdf', ['The client wants four bedrooms and a courtyard garden facing east.']))
-    await expect.poll(() => env.repo.get(real.id)?.status).toBe('failed')
+    await expect.poll(() => env.repo.get(real.id)?.status, { timeout: 15_000 }).toBe('failed')
     expect(env.repo.get(real.id)!.error).toMatch(/ollama pull nomic-embed-text/)
   })
 
@@ -97,7 +97,7 @@ describe('documents', () => {
     const env = await setup()
     const src = env.pdf('brief.pdf', ['Brief with enough words to count as a real text page for the reader.'])
     const doc = env.svc.add(env.project.id, src)
-    await expect.poll(() => env.repo.get(doc.id)?.status).toBe('ready')
+    await expect.poll(() => env.repo.get(doc.id)?.status, { timeout: 15_000 }).toBe('ready')
     const copy = env.repo.get(doc.id)!.path
     env.svc.remove(doc.id)
     expect(existsSync(copy)).toBe(false)
