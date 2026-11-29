@@ -22,7 +22,7 @@ function social_icon(array $s): string
     return '<span class="label">' . e($s['short']) . '</span>';
 }
 
-const FONTS_URL = 'https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@600&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=Playfair+Display:ital,wght@0,400;1,400&family=Manrope:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap';
+const FONTS_URL = 'https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,900;1,400&family=Inter:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap';
 
 /** Render app/views/<name>.php with variables and return the HTML. */
 function render(string $view, array $vars = []): string
@@ -51,33 +51,30 @@ function project_url(array $p): string
 const BUILTIN_LOGO = 'builtin';
 
 /**
- * The Seedform responsive logo system: "seed" in Inter SemiBold + "form" in
- * Archivo Black, followed by the seed dot. Variants:
- *   primary    stacked "seed" over a large "form"  (splash)
- *   horizontal seed·form on one line               (header, menus, admin)
- *   responsive horizontal, collapsing to the "sf" monogram on very narrow screens
- *   monogram   "sf" + seed
- *   seed       the dot alone
+ * The Seedform logo, edition 2 (from the design system's master files), as live
+ * text: "seed" in Inter SemiBold + "form" in Playfair Display Black, and the full
+ * stop is the seed, in the seed colour. Variants:
+ *   oneline     the primary logo, on one line             (side column, menus, admin)
+ *   stacked     a small "seed" above a large "form."      (loading screen)
+ *   monogram    "sf."
+ *   responsive  one line that collapses to "sf." on very narrow screens
  */
-function logo_text(string $alt = '', string $variant = 'horizontal'): string
+function logo_text(string $alt = '', string $variant = 'oneline'): string
 {
     $a11y = $alt !== '' ? 'role="img" aria-label="' . e($alt) . '"' : 'aria-hidden="true"';
-    $seed = '<i class="sf-logo__seed"></i>';
+    $stop = '<span class="sf-logo__seed">.</span>';
     switch ($variant) {
-        case 'primary':
-            $inner = '<span class="sf-logo__light">seed</span><span class="sf-logo__row"><span class="sf-logo__bold">form</span>' . $seed . '</span>';
+        case 'stacked':
+            $inner = '<span class="sf-logo__light">seed</span><span class="sf-logo__row"><span class="sf-logo__bold">form</span>' . $stop . '</span>';
             break;
         case 'monogram':
-            $inner = '<span class="sf-logo__light">s</span><span class="sf-logo__bold">f</span>' . $seed;
-            break;
-        case 'seed':
-            $inner = $seed;
+            $inner = '<span class="sf-logo__light">s</span><span class="sf-logo__bold">f</span>' . $stop;
             break;
         default:
             $inner = '<span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span>'
-                . '<span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span>' . $seed;
+                . '<span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span>' . $stop;
     }
-    $classes = $variant === 'responsive' ? 'sf-logo sf-logo--horizontal sf-logo--responsive' : 'sf-logo sf-logo--' . $variant;
+    $classes = $variant === 'responsive' ? 'sf-logo sf-logo--oneline sf-logo--responsive' : 'sf-logo sf-logo--' . $variant;
     return '<span class="' . $classes . '" ' . $a11y . '>' . $inner . '</span>';
 }
 
@@ -86,7 +83,7 @@ function logo_text(string $alt = '', string $variant = 'horizontal'): string
  * dark mode and scales with its space); an uploaded replacement is shown as an
  * image. $alt = '' marks a decorative copy, e.g. inside a link that has a label.
  */
-function logo_img(?string $alt = null, string $variant = 'horizontal'): string
+function logo_img(?string $alt = null, string $variant = 'oneline'): string
 {
     $site = content()['site'];
     $logo = $site['logo'];
@@ -95,16 +92,26 @@ function logo_img(?string $alt = null, string $variant = 'horizontal'): string
     if ($src === BUILTIN_LOGO || $src === '' || strpos($src, 'images/seedform-') === 0) {
         return logo_text($alt, $variant);
     }
-    $cls = $variant === 'primary' ? 'logo logo--image logo--large' : 'logo logo--image';
+    $cls = $variant === 'stacked' ? 'logo logo--image logo--large' : 'logo logo--image';
     return '<img class="' . $cls . '" src="' . e(url($src)) . '" width="' . (int) $logo['w'] . '" height="' . (int) $logo['h'] . '" alt="' . e($alt) . '">';
 }
 
-/** Masked line-by-line reveal. Lines are plain text; *word* becomes a light accent. */
-function reveal(array $lines, float $delay = 0.0): string
+/**
+ * Masked line-by-line reveal. Lines are plain text; *word* becomes the italic accent.
+ * $seedStop sets the closing full stop in the seed colour (the brand allows this
+ * once per layout, on a cover headline).
+ */
+function reveal(array $lines, float $delay = 0.0, bool $seedStop = false): string
 {
     $html = '';
-    foreach (array_values($lines) as $i => $line) {
-        $html .= '<span class="line"><span style="--i:' . $i . '">' . rich($line) . '</span></span>';
+    $lines = array_values($lines);
+    $last = count($lines) - 1;
+    foreach ($lines as $i => $line) {
+        $out = rich($line);
+        if ($seedStop && $i === $last && substr($out, -1) === '.') {
+            $out = substr($out, 0, -1) . '<span class="seed-stop">.</span>';
+        }
+        $html .= '<span class="line"><span style="--i:' . $i . '">' . $out . '</span></span>';
     }
     return '<span class="reveal" data-reveal style="--d:' . $delay . 's">' . $html . '</span>';
 }
@@ -161,7 +168,8 @@ function layout(string $body, array $meta): string
 <?php endif; ?>
 <meta name="theme-color" content="#F4F1EA" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#131814" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="<?= e(asset('favicon.svg')) ?>" type="image/svg+xml">
+<link rel="icon" href="<?= e(asset('favicon-32.png')) ?>" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="<?= e(asset('apple-touch-icon.png')) ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="<?= e(FONTS_URL) ?>">
@@ -222,7 +230,7 @@ function splash_html(): string
     <div class="counter" aria-hidden="true">' . $digits . '<i class="counter-seed"></i></div>
   </div>
   <div class="splash-resolved">
-    ' . logo_img(null, 'primary') . '
+    ' . logo_img(null, 'stacked') . '
     <p class="label">' . txt($site['tagline']) . $place . '</p>
   </div>
   <div class="splash-meta"><span class="label">' . e($site['name']) . '</span><span class="label">' . e($site['descriptor']) . '</span></div>

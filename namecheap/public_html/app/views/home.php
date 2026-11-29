@@ -15,7 +15,7 @@ $experience = years_experience();
 
     <div class="panel intro" data-snap>
       <p class="label" data-animate="fade" style="--d:.6s"><?= txt($home['kicker']) ?></p>
-      <h1 class="display"><?= reveal($home['headline'], 0.15) ?></h1>
+      <h1 class="display"><?= reveal($home['headline'], 0.15, true) ?></h1>
       <div class="intro__facts" data-animate style="--d:.7s">
         <p><?= txt($site['description']) ?></p>
         <dl>

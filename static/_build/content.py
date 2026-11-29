@@ -13,7 +13,7 @@ SITE = {
     "name": "Seedform",
     "full_name": "Seedform",
     "descriptor": "3D Visualization",
-    "tagline": "Visualizing architecture since {founded}",
+    "tagline": "We give your idea form.",
     "based": "Sri Lanka",
     "description": "Seedform is an independent 3D visualization studio based in Sri Lanka. Since 2020 we have handled local and international projects, from small houses to large infrastructure.",
     "email": "hello@seedform.lk",  # placeholder address
@@ -30,7 +30,7 @@ HOME = {
     "headline": ["See it", "*before*", "you build it."],
     "facts_label": "Services",
     "facts": "Stills, film, interactive tours",
-    "chapter_word": "Works",
+    "chapter_word": "Works.",
     "chapter_number": "/{yy}",
     "chapter_text": "A selection from {experience_words} years of work.",
     "marquee": "Selected work / {founded} — {year} / Local & international / Small houses to large infrastructure /",

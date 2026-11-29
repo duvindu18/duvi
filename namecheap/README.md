@@ -83,17 +83,18 @@ Submit `https://yourdomain.com/sitemap.xml` in Google Search Console. The sitema
 
 Tips:
 - **Drafts** are invisible to visitors. While you are signed in you can open a draft's
-  page to preview it; a small canopy-green bar marks it as a draft.
+  page to preview it; a small phthalo-green bar marks it as a draft.
 - In headlines, wrap a word in `*asterisks*` to set it in the light weight, for example
   `by *mass,* light`.
 - Upload photos straight from the camera if you like: anything larger than 2400 px is
   scaled down automatically and phone photos are turned the right way up.
   JPG, PNG or WebP, up to 15 MB each.
-- The **logo** is the Seedform responsive logo, built in as live text ("seed" in Inter SemiBold,
-  "form" in Archivo Black, then the seed dot). It uses the stacked form on the loading screen, the
-  horizontal form in the menus and the "sf" monogram on very narrow phones, and switches colours in
-  dark mode by itself. The browser-tab icon is the seed. Uploading a PNG under Site & home replaces
-  the logo everywhere; pick artwork that reads on both the limewash and the dark background.
+- The **logo** is the Seedform wordmark (design system edition 2), built in as live text: "seed" in
+  Inter SemiBold, "form" in Playfair Display Black, and a sand full stop as the seed. It uses the
+  stacked form on the loading screen, one line in the menus and the "sf." monogram on very narrow
+  phones, and switches colours in dark mode by itself. The browser-tab icon is "sf." on phthalo.
+  Uploading a PNG under Site & home replaces the logo everywhere; pick artwork that reads on both
+  the Cloud Dancer and the phthalo background.
 - Every save makes a backup of the previous version first, so mistakes can be undone
   under Account & backups. Restoring brings back text and project data; images are never
   deleted by a restore.

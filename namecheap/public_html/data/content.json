@@ -2,7 +2,7 @@
   "site": {
     "name": "Seedform",
     "descriptor": "3D Visualization",
-    "tagline": "Visualizing architecture since {founded}",
+    "tagline": "We give your idea form.",
     "description": "Seedform is an independent 3D visualization studio based in Sri Lanka. Since 2020 we have handled local and international projects, from small houses to large infrastructure.",
     "founded": 2020,
     "based": "Sri Lanka",
@@ -42,7 +42,7 @@
     ],
     "practice_label": "Services",
     "practice": "Stills, film, interactive tours",
-    "chapter_word": "Works",
+    "chapter_word": "Works.",
     "chapter_number": "/{yy}",
     "chapter_text": "A selection from {experience_words} years of work.",
     "marquee": "Selected work / {founded} — {year} / Local & international / Small houses to large infrastructure /",

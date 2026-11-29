@@ -13,7 +13,7 @@ $total = pad2(count($projects));
   <header class="archive-head">
     <div>
       <p class="label">Index of works</p>
-      <h1 class="display"><?= reveal(['Index'], 0.4) ?></h1>
+      <h1 class="display"><?= reveal(['Index.'], 0.4) ?></h1>
     </div>
     <div class="archive-head__aside">
       <p><?= txt($c['works']['intro']) ?></p>

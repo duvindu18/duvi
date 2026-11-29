@@ -17,33 +17,31 @@ from datetime import date
 from content import CONTACT_PAGE, CONTACTS, HOME, PRINCIPLES, PROJECTS, SITE, STUDIO, WORKS
 
 OUT = Path(__file__).resolve().parent.parent
-FONTS = "https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@600&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=Playfair+Display:ital,wght@0,400;1,400&family=Manrope:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap"
+FONTS = "https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,900;1,400&family=Inter:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap"
 
 
 # ---------------------------------------------------------------- helpers
-# Seedform responsive logo system (from the "Responsive logo system" design canvas):
-# "seed" in Inter SemiBold + "form" in Archivo Black, followed by the seed dot.
-#   primary    stacked "seed" over a large "form"   (splash, covers)
-#   horizontal seed·form on one line                (header, menus)
-#   monogram   "sf" + seed                          (small spaces)
-#   seed       the dot alone                        (favicon, loading)
-# The horizontal logo collapses to the monogram by hiding the letters after s / f,
-# so one piece of markup can respond to the space it has (see .sf-logo--responsive).
-def wordmark(root="", alt="Seedform", variant="horizontal"):
+# Seedform logo, edition 2 (from the design system's master files), set as live
+# text: "seed" in Inter SemiBold + "form" in Playfair Display Black, and the full
+# stop is the seed, in the seed colour.
+#   oneline     the primary logo, on one line          (side column, menus)
+#   stacked     a small "seed" above a large "form."   (loading screen)
+#   monogram    "sf."                                  (small spaces)
+#   responsive  one line that collapses to "sf." on very narrow screens: the
+#               letters after s and f are hidden, so one piece of markup fits both.
+def wordmark(root="", alt="Seedform", variant="oneline"):
     """The Seedform logo as live text (alt="" marks a decorative copy)."""
     a11y = f'role="img" aria-label="{alt}"' if alt else 'aria-hidden="true"'
-    seed = '<i class="sf-logo__seed"></i>'
-    if variant == "primary":
+    stop = '<span class="sf-logo__seed">.</span>'
+    if variant == "stacked":
         inner = ('<span class="sf-logo__light">seed</span>'
-                 f'<span class="sf-logo__row"><span class="sf-logo__bold">form</span>{seed}</span>')
+                 f'<span class="sf-logo__row"><span class="sf-logo__bold">form</span>{stop}</span>')
     elif variant == "monogram":
-        inner = f'<span class="sf-logo__light">s</span><span class="sf-logo__bold">f</span>{seed}'
-    elif variant == "seed":
-        inner = seed
-    else:  # horizontal; "responsive" adds the collapse-to-monogram behaviour
+        inner = f'<span class="sf-logo__light">s</span><span class="sf-logo__bold">f</span>{stop}'
+    else:  # oneline / responsive
         inner = ('<span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span>'
-                 f'<span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span>{seed}')
-    classes = "sf-logo sf-logo--horizontal sf-logo--responsive" if variant == "responsive" else f"sf-logo sf-logo--{variant}"
+                 f'<span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span>{stop}')
+    classes = "sf-logo sf-logo--oneline sf-logo--responsive" if variant == "responsive" else f"sf-logo sf-logo--{variant}"
     return f'<span class="{classes}" {a11y}>{inner}</span>'
 
 
@@ -94,8 +92,13 @@ def rich(text):
     return re.sub(r"\*(.+?)\*", r"<em>\1</em>", tok(text))
 
 
-def reveal(lines, delay=0.0, tag="span"):
-    inner = "".join(f'<span class="line"><span style="--i:{i}">{rich(l)}</span></span>' for i, l in enumerate(lines))
+def reveal(lines, delay=0.0, tag="span", seed_stop=False):
+    """Masked line reveal. seed_stop=True sets the headline's closing full stop in
+    the seed colour (the brand allows this once per layout, on a cover headline)."""
+    out = [rich(l) for l in lines]
+    if seed_stop and out and out[-1].endswith("."):
+        out[-1] = out[-1][:-1] + '<span class="seed-stop">.</span>'
+    inner = "".join(f'<span class="line"><span style="--i:{i}">{l}</span></span>' for i, l in enumerate(out))
     return f'<{tag} class="reveal" data-reveal style="--d:{delay}s">{inner}</{tag}>'
 
 
@@ -138,7 +141,7 @@ def splash(root):
     <div class="counter" aria-hidden="true">{digits}<i class="counter-seed"></i></div>
   </div>
   <div class="splash-resolved">
-    {wordmark(root, variant="primary")}
+    {wordmark(root, variant="stacked")}
     <p class="label">{tok(SITE['tagline'])}<br>{SITE['based']}</p>
   </div>
   <div class="splash-meta"><span class="label">{SITE['full_name']}</span><span class="label">{SITE['descriptor']}</span></div>
@@ -209,7 +212,8 @@ def page(filename, *, title, description, body, current="", root="", scripts=())
 <meta name="description" content="{description}">
 <meta name="theme-color" content="#F4F1EA" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#131814" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="{root}favicon.svg" type="image/svg+xml">
+<link rel="icon" href="{root}favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="{root}apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="{FONTS}">
@@ -290,7 +294,7 @@ def home():
 
     <div class="panel intro" data-snap>
       <p class="label" data-animate="fade" style="--d:.6s">{tok(HOME['kicker'])}</p>
-      <h1 class="display">{reveal(HOME["headline"], 0.15)}</h1>
+      <h1 class="display">{reveal(HOME["headline"], 0.15, seed_stop=True)}</h1>
       <div class="intro__facts" data-animate style="--d:.7s">
         <p>{SITE['description']}</p>
         <dl>
@@ -369,7 +373,7 @@ def archive():
   <header class="archive-head">
     <div>
       <p class="label">Index of works</p>
-      <h1 class="display">{reveal(["Index"], 0.4)}</h1>
+      <h1 class="display">{reveal(["Index."], 0.4)}</h1>
     </div>
     <div class="archive-head__aside">
       <p>{tok(WORKS['intro'])}</p>
