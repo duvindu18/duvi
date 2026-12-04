@@ -20,9 +20,9 @@ static/
 ├── contact.html                  Email, offices, live studio clock
 ├── 404.html                      Not-found page
 ├── projects/
-│   ├── the-monolithic-void.html  Monograph page per project: sticky narrative +
-│   ├── timber-pavilion.html      spec sheet, plates (no captions), book spread,
-│   ├── house-of-clay.html        next-project link
+│   ├── the-monolithic-void.html  Case study per project: large title, the text
+│   ├── timber-pavilion.html      (commission, process, images) beside renders,
+│   ├── house-of-clay.html        no captions, then the next project
 │   ├── basalt-archive.html
 │   ├── chapel-of-still-light.html
 │   └── courtyard-houses.html

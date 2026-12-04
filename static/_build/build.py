@@ -427,67 +427,71 @@ def archive():
     page("archive.html", title="Index of works", description=tok_plain(f"All {SITE['name']} commissions since {{founded}}, from small houses to large infrastructure, sorted by name, year or project."), body=body, current="archive", scripts=("archive.js",))
 
 
+def case_parts(paragraphs):
+    """Group the project text under headings: the commission first, the images delivered last, the process between."""
+    n = len(paragraphs)
+    heads = ["The commission"] if n == 1 else ["The commission"] + ["The process"] + [None] * (n - 3) + ["The images"] if n >= 3 else ["The commission", "The images"]
+    parts = []
+    for head, text in zip(heads, paragraphs):
+        if head or not parts:
+            parts.append((head or "The commission", []))
+        parts[-1][1].append(text)
+    return parts
+
+
 def project(i, p):
     root = "../"
     nxt = PROJECTS[(i + 1) % len(PROJECTS)]
     words = p["title"].split()
     lines = [" ".join(words[j:j + 2]) for j in range(0, len(words), 2)]
-    specs = [("Year", p["year"]), ("Location", f"{p['city']}, {p['country']}"), ("Typology", p["typology"]),
-             ("Status", p["status"]), ("Area", p["area"])]
-    spec_html = "".join(f'<div><dt class="label">{k}</dt><dd>{v}</dd></div>' for k, v in specs)
+    # Year and type sit beside the title; the rest of the facts follow the text.
     # Client and materials stay in content.py but are not shown (visualization studio).
+    specs = [("Location", f"{p['city']}, {p['country']}"), ("Area", p["area"]), ("Status", p["status"])]
+    spec_html = "".join(f'<div><dt class="label">{k}</dt><dd>{v}</dd></div>' for k, v in specs)
+    parts = "".join(
+        f'\n      <section class="case__part"><h2 class="label label--ink">{head}</h2>{"".join(f"<p>{t}</p>" for t in texts)}</section>'
+        for head, texts in case_parts(p["narrative"]))
     plates = ""
     # No captions under the renders: what each one shows is in its alt text.
     for n, (f, w, h, cap) in enumerate(p["figures"]):
         plates += f"""
-      <div class="plate" data-inview>
-        <div class="frame frame--hover" style="aspect-ratio:{w}/{h}">{img_tag(root, f, w, h, alt=f"{p['title']}: {cap}", eager=n == 0, sizes="(min-width: 1024px) 58vw, 100vw")}</div>
+      <div class="plate">
+        <div class="frame frame--hover" style="aspect-ratio:{w}/{h}">{img_tag(root, f, w, h, alt=f"{p['title']}: {cap}", eager=n == 0, sizes="(min-width: 1024px) 50vw, 100vw")}</div>
       </div>"""
-    inset = p["figures"][1]
-    plate = p["figures"][2]
-    paras = "".join(f"<p>{t}</p>" for t in p["narrative"])
     nf = nxt["figures"][0]
     body = f"""
-<article>
-  <div class="mono">
-    <header class="mono__text">
-      <div class="mono__top">
-        <a class="label hairline-link" href="{root}archive.html">← Index</a>
-        <span class="label tabular">{p['index']} / {len(PROJECTS):02d}</span>
-      </div>
-      <div>
-        <p class="label label--wide">{p['title']}</p>
-        <h1 class="display mono__title">{reveal(lines, 0.45)}</h1>
-        <p class="mono__lead" data-animate style="--d:.8s">{p['lead']}</p>
-      </div>
-      <div data-animate style="--d:.9s">
-        <dl class="specs">{spec_html}</dl>
-      </div>
-    </header>
-    <div class="mono__plates">{plates}
+<article class="case">
+  <header class="case__hero">
+    <div class="case__top">
+      <a class="label hairline-link" href="{root}archive.html">← Index</a>
+      <span class="label tabular">{p['index']} / {len(PROJECTS):02d}</span>
+    </div>
+    <div class="case__headline">
+      <h1 class="display case__title">{reveal(lines, 0.45)}</h1>
+      <p class="label label--ink case__meta" data-animate style="--d:.7s"><span>{p['typology']}</span><span>{p['year']}</span></p>
+    </div>
+    <p class="serif case__lead" data-animate style="--d:.8s">{p['lead']}</p>
+  </header>
+
+  <div class="case__body">
+    <div class="case__text">{parts}
+      <dl class="case__specs">{spec_html}</dl>
+      <a class="label label--ink hairline-link case__link" href="{root}contact.html">Discuss a similar project →</a>
+    </div>
+    <div class="case__plates">{plates}
     </div>
   </div>
 
-  <section class="spread" aria-label="Project text">
-    <div class="spread__meta"><p class="label">Monograph</p><p class="label">Pages {int(p['index']) * 12}–{int(p['index']) * 12 + 1}</p></div>
-    <div class="spread__book" data-animate>
-      <div class="spread__page">
-        <p class="spread__kicker">{p['title']}</p>
-        <div class="spread__inset">{frame(root, inset[0], inset[1], inset[2], alt=inset[3], sizes="(min-width: 1024px) 24vw, 100vw")}</div>
-        <div class="spread__text">{paras}</div>
-        <p class="spread__credit">{p['title']}, visualization by {SITE['name']}</p>
-      </div>
-      <div class="spread__plate">{frame(root, plate[0], plate[1], plate[2], alt=plate[3], sizes="(min-width: 1024px) 45vw, 100vw")}</div>
-    </div>
-  </section>
-
   <a class="next" href="{proj_href(root, nxt)}" data-cursor="Next project">
-    <div class="next__text">
-      <span class="label">Next project</span>
-      <span class="display next__title">{nxt['title']} →</span>
-      <span class="label">{nxt['city']}, {nxt['country']}, {nxt['year']}</span>
+    <span class="label label--ink next__label">Next project</span>
+    <div class="next__pair">
+      <div class="next__img">{frame(root, nf[0], nf[1], nf[2], sizes="(min-width: 1024px) 25vw, 100vw")}</div>
+      <div class="next__text">
+        <span class="display next__title">{nxt['title']}</span>
+        <span class="next__lead">{nxt['lead']}</span>
+        <span class="label label--ink next__go">View project <i aria-hidden="true">→</i></span>
+      </div>
     </div>
-    <div class="next__img">{frame(root, nf[0], nf[1], nf[2], sizes="(min-width: 1024px) 40vw, 100vw")}</div>
   </a>
 </article>"""
     page(f"projects/{p['slug']}.html", title=p["title"], description=p["lead"], body=body, current="archive", root=root)
@@ -513,14 +517,14 @@ def studio():
   </header>
 
   <section class="studio-sec">
-    <div class="plate" data-inview>
+    <div class="plate">
       <div class="frame" style="aspect-ratio:{f1[1]}/{f1[2]}">{img_tag('', f1[0], f1[1], f1[2], alt=f1[3], sizes="(min-width: 1024px) 40vw, 100vw")}</div>
     </div>
     <div><h2 class="label">Principles</h2><ol class="list">{principles}</ol></div>
   </section>
 
 
-  <div class="plate" data-inview>
+  <div class="plate">
     <div class="frame" style="aspect-ratio:{f2[1]}/{f2[2]}">{img_tag('', f2[0], f2[1], f2[2], alt=f2[3], sizes="(min-width: 1024px) 80vw, 100vw")}</div>
   </div>
 

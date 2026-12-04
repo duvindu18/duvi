@@ -74,7 +74,7 @@ Submit `https://yourdomain.com/sitemap.xml` in Google Search Console. The sitema
 | Section | What you can do |
 | --- | --- |
 | **Projects** | See every project with its cover. **Publish / Unpublish** with one click, change the order with ↑ ↓ (the order is the order on the home page and the numbers 01, 02… follow it), Edit, Preview, Delete. |
-| **Project editor** | Title, web address, short description, type, year, status, location, area, client, team. Upload images (the first is the cover; the 2nd and 3rd appear in the book spread), write captions, reorder or remove them. Project text (empty line = new paragraph). Materials with a colour swatch. A **Published** switch. |
+| **Project editor** | Title, web address, short description, type, year, status, location, area, client, team. Upload images (the first is the cover; all are shown large beside the project text), write captions, reorder or remove them. Project text (empty line = new paragraph). Materials with a colour swatch. A **Published** switch. |
 | **Site & home** | Studio name, descriptor, tagline, description, founding year, email, phone, **logo upload**, every text on the home page and the Index page intro, social links. |
 | **Studio page** | Headline, introduction, the two images, principles, people, recognition. |
 | **Contact page** | Headline, text, and extra contacts such as Press and Careers. |

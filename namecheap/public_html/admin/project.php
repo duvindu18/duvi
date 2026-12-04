@@ -125,18 +125,18 @@ admin_head($isNew ? 'New project' : $p['title'], 'projects'); ?>
         </div>
         <div class="row2">
           <?= f_text('client', 'Client', $p['client'], empty($c['site']['show_client']) ? 'Not shown on the website. Turn on under <a href="' . e(url('admin/site.php')) . '">Site &amp; home</a>.' : '') ?>
-          <?= f_text('team', 'Team', $p['team'], 'Shown as the credit in the book spread.') ?>
+          <?= f_text('team', 'Team', $p['team'], 'Not shown on the website.') ?>
         </div>
       </section>
 
       <section class="card">
         <h2>Images</h2>
-        <?= f_figures('figures', 'Project images', $p['figures'], 'The first image is the cover (home page, index preview, link previews). The second and third also appear in the printed book spread. Use ↑ ↓ to reorder.') ?>
+        <?= f_figures('figures', 'Project images', $p['figures'], 'The first image is the cover (home page, index preview, link previews). All of them are shown large beside the project text, in this order. Use ↑ ↓ to reorder.') ?>
       </section>
 
       <section class="card">
         <h2>Text</h2>
-        <?= f_area('narrative', 'Project text', implode("\n\n", $p['narrative']), 'Leave an empty line between paragraphs. Shown in the book spread on the project page.', 10) ?>
+        <?= f_area('narrative', 'Project text', implode("\n\n", $p['narrative']), 'Leave an empty line between paragraphs. The first paragraph is shown under The commission, the last under The images and any between under The process.', 10) ?>
       </section>
 
       <section class="card">

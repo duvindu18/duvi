@@ -20,7 +20,7 @@ $fig2 = $s['figures'][1] ?? null;
 
   <section class="studio-sec">
     <?php if ($fig1): ?>
-    <div class="plate" data-inview>
+    <div class="plate">
       <div class="frame" style="aspect-ratio:<?= (int) $fig1['w'] ?>/<?= (int) $fig1['h'] ?>"><?= img_tag($fig1, $fig1['caption'], false, '(min-width: 1024px) 40vw, 100vw') ?></div>
     </div>
     <?php else: ?><div></div><?php endif; ?>
@@ -38,7 +38,7 @@ $fig2 = $s['figures'][1] ?? null;
   <?php endif; ?>
 
   <?php if ($fig2): ?>
-  <div class="plate" data-inview>
+  <div class="plate">
     <div class="frame" style="aspect-ratio:<?= (int) $fig2['w'] ?>/<?= (int) $fig2['h'] ?>"><?= img_tag($fig2, $fig2['caption'], false, '(min-width: 1024px) 80vw, 100vw') ?></div>
   </div>
   <?php endif; ?>

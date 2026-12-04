@@ -247,6 +247,21 @@
     });
   }
 
+  /* ------------------------------------------------- Project text: sticky */
+  // The case-study text stays in view beside the renders. When it is taller
+  // than the window, it sticks by its bottom edge instead of its top.
+  function initCaseText() {
+    var text = document.querySelector(".case__text");
+    if (!text) return;
+    function fit() {
+      var room = window.innerHeight - text.offsetHeight - 48;
+      text.style.setProperty("--stick", Math.min(72, room) + "px");
+    }
+    fit();
+    window.addEventListener("resize", fit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  }
+
   /* --------------------------------------------------------------------- Boot */
   function boot() {
     initCurtain();
@@ -255,6 +270,7 @@
     initTheme();
     initMenu();
     initCursor();
+    initCaseText();
     runSplash();
     // Entrance animations wait until the splash is gone.
     window.Seedform.onReady(initReveals);
