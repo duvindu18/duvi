@@ -53,4 +53,4 @@ $total = pad2(count($projects));
   <p class="small muted" style="padding:40px 0">No projects are published yet.</p>
 <?php endif; ?>
 </div>
-<div class="preview" aria-hidden="true" data-preview-box><?php foreach ($projects as $p): $fig = cover($p); if (!$fig) continue; ?><img src="<?= e(url($fig['src'])) ?>" alt="" data-slug="<?= e($p['slug']) ?>" data-tag="<?= e($p['index'] . ' — ' . $p['city']) ?>" loading="lazy"><?php endforeach; ?><span class="tag" data-preview-tag></span></div>
+<div class="preview" aria-hidden="true" data-preview-box><?php foreach ($projects as $p): $fig = cover($p); if (!$fig) continue; ?><img src="<?= e(url(small_src($fig['src']) ?? $fig['src'])) ?>" alt="" data-slug="<?= e($p['slug']) ?>" loading="lazy"><?php endforeach; ?></div>

@@ -46,7 +46,7 @@ function normalize_content(array $c): array
     ];
     $c['works'] += ['intro' => ''];
     $c['studio'] += ['headline' => [], 'paragraphs' => [], 'principles' => [], 'people' => [], 'recognition' => [], 'figures' => [],
-        'show_people' => false, 'show_recognition' => false];
+        'close_heading' => '', 'close_text' => '', 'show_people' => false, 'show_recognition' => false];
     $c['contact'] += ['headline' => [], 'intro' => '', 'based_note' => '', 'contacts' => []];
     foreach ($c['projects'] as $i => $p) {
         $c['projects'][$i] = normalize_project(is_array($p) ? $p : []);

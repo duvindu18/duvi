@@ -106,6 +106,7 @@ function store_image(array $file, bool $keepAlpha = false): array
         throw new RuntimeException('Could not save the uploaded file.');
     }
     @chmod($dest, 0644);
+    make_small_copy($dest, $mime, (int) $w);
 
     $rel = trim(str_replace('\\', '/', substr(UPLOADS_DIR, strlen(PUBLIC_DIR))), '/');
     return ['src' => $rel . '/' . $sub . '/' . $name, 'w' => (int) $w, 'h' => (int) $h];
@@ -176,6 +177,49 @@ function process_image(string $src, string $dest, string $mime, bool $keepAlpha)
     return [$nw, $nh];
 }
 
+/**
+ * Write an 800px-wide copy into an 800/ folder beside the image, for phones
+ * (the pages offer it through srcset). Skipped without GD or for small images.
+ */
+function make_small_copy(string $path, string $mime, int $w): void
+{
+    if (!extension_loaded('gd') || $w <= 800) {
+        return;
+    }
+    switch ($mime) {
+        case 'image/jpeg': $img = @imagecreatefromjpeg($path); break;
+        case 'image/png':  $img = @imagecreatefrompng($path); break;
+        case 'image/webp': $img = function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($path) : false; break;
+        default: $img = false;
+    }
+    if (!$img) {
+        return;
+    }
+    $dir = dirname($path) . '/800';
+    if (!is_dir($dir) && !@mkdir($dir, 0755, true)) {
+        imagedestroy($img);
+        return;
+    }
+    $nh = max(1, (int) round(imagesy($img) * 800 / imagesx($img)));
+    $out = imagecreatetruecolor(800, $nh);
+    if ($mime !== 'image/jpeg') {
+        imagealphablending($out, false);
+        imagesavealpha($out, true);
+        imagefill($out, 0, 0, imagecolorallocatealpha($out, 0, 0, 0, 127));
+    }
+    imagecopyresampled($out, $img, 0, 0, 0, 0, 800, $nh, imagesx($img), imagesy($img));
+    imagedestroy($img);
+    $dest = $dir . '/' . basename($path);
+    $q = (int) config('image_quality', 84);
+    switch ($mime) {
+        case 'image/png':  imagepng($out, $dest, 6); break;
+        case 'image/webp': imagewebp($out, $dest, $q); break;
+        default:           imageinterlace($out, true); imagejpeg($out, $dest, $q);
+    }
+    imagedestroy($out);
+    @chmod($dest, 0644);
+}
+
 /** Every uploaded file: [['src','size','time','w','h']], newest first. */
 function uploads_all(): array
 {
@@ -191,6 +235,9 @@ function uploads_all(): array
             continue;
         }
         $path = str_replace('\\', '/', substr($f->getPathname(), strlen(UPLOADS_DIR) + 1));
+        if (strpos('/' . $path, '/800/') !== false) {
+            continue; // the small copies belong to their originals
+        }
         $out[] = ['src' => $rel . '/' . $path, 'size' => $f->getSize(), 'time' => $f->getMTime()];
     }
     usort($out, function ($a, $b) {
@@ -232,5 +279,9 @@ function upload_delete(string $src): void
     }
     if (!unlink($file)) {
         throw new RuntimeException('Could not delete the file.');
+    }
+    $small = dirname($file) . '/800/' . basename($file);
+    if (is_file($small)) {
+        @unlink($small);
     }
 }

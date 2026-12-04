@@ -39,27 +39,25 @@ $nextFig = $next ? cover($next) : null;
       </div>
     </header>
     <div class="mono__plates">
-<?php foreach ($figs as $n => $f): ?>
-      <figure class="plate" data-inview>
-        <div class="frame frame--hover" style="aspect-ratio:<?= (int) $f['w'] ?>/<?= (int) $f['h'] ?>"><?= img_tag($f, $p['title'] . ($f['caption'] !== '' ? ': ' . $f['caption'] : ''), $n === 0, 9) ?></div>
-        <figcaption><b class="tabular">Fig. <?= pad2($n + 1) ?></b><span><?= e($f['caption']) ?></span></figcaption>
-      </figure>
+<?php /* No captions under the renders: what each one shows is in its alt text. */ foreach ($figs as $n => $f): ?>
+      <div class="plate" data-inview>
+        <div class="frame frame--hover" style="aspect-ratio:<?= (int) $f['w'] ?>/<?= (int) $f['h'] ?>"><?= img_tag($f, $p['title'] . ($f['caption'] !== '' ? ': ' . $f['caption'] : ''), $n === 0, '(min-width: 1024px) 58vw, 100vw') ?></div>
+      </div>
 <?php endforeach; ?>
     </div>
   </div>
 
 <?php if ($p['narrative'] && $inset && $plate): ?>
   <section class="spread" aria-label="Project text">
-    <div class="spread__meta"><p class="label">Monograph</p><?php if ($page): ?><p class="label">pp. <?= $page ?> — <?= $page + 1 ?></p><?php endif; ?></div>
+    <div class="spread__meta"><p class="label">Monograph</p><?php if ($page): ?><p class="label">Pages <?= $page ?>–<?= $page + 1 ?></p><?php endif; ?></div>
     <div class="spread__book" data-animate>
       <div class="spread__page">
         <p class="spread__kicker"><?= e($p['title']) ?></p>
-        <div class="spread__inset"><?= frame($inset, $inset['caption']) ?></div>
-        <hr>
+        <div class="spread__inset"><?= frame($inset, $inset['caption'], '', '(min-width: 1024px) 24vw, 100vw') ?></div>
         <div class="spread__text"><?php foreach ($p['narrative'] as $para): ?><p><?= e($para) ?></p><?php endforeach; ?></div>
-        <p class="spread__credit"><?= e($p['title']) ?> by <?= e($c['site']['name']) ?><?= $p['team'] !== '' ? ' — ' . e($p['team']) : '' ?></p>
+        <p class="spread__credit"><?= e($p['title']) ?>, visualization by <?= e($c['site']['name']) ?></p>
       </div>
-      <div class="spread__plate"><?= frame($plate, $plate['caption']) ?></div>
+      <div class="spread__plate"><?= frame($plate, $plate['caption'], '', '(min-width: 1024px) 45vw, 100vw') ?></div>
     </div>
   </section>
 <?php endif; ?>
@@ -67,11 +65,11 @@ $nextFig = $next ? cover($next) : null;
 <?php if ($next): ?>
   <a class="next" href="<?= e(project_url($next)) ?>" data-cursor="Next project">
     <div class="next__text">
-      <span class="label">Next project — <?= e($next['index']) ?></span>
+      <span class="label">Next project</span>
       <span class="display next__title"><?= e($next['title']) ?> →</span>
-      <span class="label"><?= e($next['city']) ?>, <?= e($next['country']) ?> — <?= e($next['year']) ?></span>
+      <span class="label"><?= e(implode(', ', array_filter([$next['city'], $next['country'], (string) $next['year']], 'strlen'))) ?></span>
     </div>
-    <div class="next__img"><?= $nextFig ? frame($nextFig) : '' ?></div>
+    <div class="next__img"><?= $nextFig ? frame($nextFig, '', '', '(min-width: 1024px) 40vw, 100vw') : '' ?></div>
   </a>
 <?php endif; ?>
 </article>

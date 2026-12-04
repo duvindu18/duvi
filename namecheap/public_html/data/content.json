@@ -7,7 +7,7 @@
     "founded": 2020,
     "based": "Sri Lanka",
     "email": "hello@seedform.lk",
-    "phone": "+94 11 000 0000",
+    "phone": "",
     "logo": {
       "src": "builtin",
       "w": 0,
@@ -34,7 +34,7 @@
     "show_materials": false
   },
   "home": {
-    "kicker": "Selected work {founded} — {year}",
+    "kicker": "3D visualization studio, Sri Lanka",
     "headline": [
       "See it",
       "*before*",
@@ -45,7 +45,7 @@
     "chapter_word": "Works.",
     "chapter_number": "/{yy}",
     "chapter_text": "A selection from {experience_words} years of work.",
-    "marquee": "Selected work / {founded} — {year} / Local & international / Small houses to large infrastructure /",
+    "marquee": "Selected work / {founded} – {year} / Local & international / Small houses to large infrastructure /",
     "end_text": "Every commission since {founded}, local and international, built or still on paper."
   },
   "works": {
@@ -61,6 +61,8 @@
       "Seedform was founded in {founded} and is based in Sri Lanka. In {experience} years we have handled local and international projects, from small private houses to large infrastructure, for architects, engineers, developers and public clients.",
       "We make still images, films and interactive walkthroughs. The tools change; the questions stay the same: where the light comes from, how a material feels, and how a place will be used."
     ],
+    "close_heading": "Commissions for architects and developers",
+    "close_text": "Send drawings or a model, the views you need and your deadline, and we will reply with a proposal.",
     "principles": [
       {
         "title": "Start from the drawings",
@@ -71,12 +73,12 @@
         "body": "We set the sun, the sky and the hour before placing a single object. Most of an image is decided by its light."
       },
       {
-        "title": "One image, one idea",
-        "body": "Each view should say one thing about the building. A few precise images serve a project better than many."
+        "title": "A few precise images",
+        "body": "Each view should say one thing about the building. We would rather deliver a short set than pad it with near-copies."
       },
       {
-        "title": "Honest materials",
-        "body": "Concrete, timber and stone keep their real grain, weathering and imperfection, so a design can be judged as it will be built."
+        "title": "Materials as they will be built",
+        "body": "Concrete, timber and stone keep their real grain, weathering and imperfection, so a design is judged on the surfaces it will really have."
       }
     ],
     "people": [
@@ -181,7 +183,7 @@
       "lead": "Stills and a short film for a concrete house above the Atlantic, built around a single cut of light.",
       "narrative": [
         "The architects needed images of an idea most clients find hard to picture: a house made almost entirely of one material, with a single opening on its entrance façade.",
-        "We modelled the board-formed concrete from the shuttering drawings, plank by plank, and spent most of the commission on one question: where the nine-metre slot of light falls at each hour of the day.",
+        "We modelled the board-formed concrete from the shuttering drawings, plank by plank, and spent most of the commission working out where the nine-metre slot of light falls at each hour of the day.",
         "The final set is eight stills and a ninety-second film that follows the blade of light from the hall to the dining table, from morning to dusk."
       ],
       "materials": [

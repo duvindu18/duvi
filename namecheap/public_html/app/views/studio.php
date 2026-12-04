@@ -20,12 +20,11 @@ $fig2 = $s['figures'][1] ?? null;
 
   <section class="studio-sec">
     <?php if ($fig1): ?>
-    <figure class="plate" data-inview>
-      <div class="frame" style="aspect-ratio:<?= (int) $fig1['w'] ?>/<?= (int) $fig1['h'] ?>"><?= img_tag($fig1, $fig1['caption'], false, 9) ?></div>
-      <figcaption><b>Fig. 01</b><span><?= e($fig1['caption']) ?></span></figcaption>
-    </figure>
+    <div class="plate" data-inview>
+      <div class="frame" style="aspect-ratio:<?= (int) $fig1['w'] ?>/<?= (int) $fig1['h'] ?>"><?= img_tag($fig1, $fig1['caption'], false, '(min-width: 1024px) 40vw, 100vw') ?></div>
+    </div>
     <?php else: ?><div></div><?php endif; ?>
-    <div><p class="label">Principles</p><ol class="list"><?php foreach ($s['principles'] as $i => $pr): ?><li class="principle"><span class="label label--ink tabular"><?= pad2($i + 1) ?></span><div><h2><?= e($pr['title']) ?></h2><p><?= e($pr['body']) ?></p></div></li><?php endforeach; ?></ol></div>
+    <div><h2 class="label">Principles</h2><ol class="list"><?php foreach ($s['principles'] as $pr): ?><li class="principle"><div><h3><?= e($pr['title']) ?></h3><p><?= e($pr['body']) ?></p></div></li><?php endforeach; ?></ol></div>
   </section>
 
   <?php
@@ -39,9 +38,18 @@ $fig2 = $s['figures'][1] ?? null;
   <?php endif; ?>
 
   <?php if ($fig2): ?>
-  <figure class="plate" data-inview>
-    <div class="frame" style="aspect-ratio:<?= (int) $fig2['w'] ?>/<?= (int) $fig2['h'] ?>"><?= img_tag($fig2, $fig2['caption'], false, 6) ?></div>
-    <figcaption><b>Fig. 02</b><span><?= e($fig2['caption']) ?></span></figcaption>
-  </figure>
+  <div class="plate" data-inview>
+    <div class="frame" style="aspect-ratio:<?= (int) $fig2['w'] ?>/<?= (int) $fig2['h'] ?>"><?= img_tag($fig2, $fig2['caption'], false, '(min-width: 1024px) 80vw, 100vw') ?></div>
+  </div>
+  <?php endif; ?>
+
+  <?php if (($s['close_heading'] ?? '') !== '' || ($s['close_text'] ?? '') !== ''): ?>
+  <section class="studio-close">
+    <?php if ($s['close_heading'] !== ''): ?><h2 class="serif"><?= e($s['close_heading']) ?></h2><?php endif; ?>
+    <div class="studio-close__body">
+      <?php if ($s['close_text'] !== ''): ?><p><?= txt($s['close_text']) ?></p><?php endif; ?>
+      <?= start_button() ?>
+    </div>
+  </section>
   <?php endif; ?>
 </div>

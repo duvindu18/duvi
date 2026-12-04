@@ -20,3 +20,4 @@ faces/*
 *.engine
 build/
 dist/
+.taste-skill/

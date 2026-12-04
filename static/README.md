@@ -21,7 +21,7 @@ static/
 ├── 404.html                      Not-found page
 ├── projects/
 │   ├── the-monolithic-void.html  Monograph page per project: sticky narrative +
-│   ├── timber-pavilion.html      spec sheet, parallax plates, printed book spread,
+│   ├── timber-pavilion.html      spec sheet, plates (no captions), book spread,
 │   ├── house-of-clay.html        next-project link
 │   ├── basalt-archive.html
 │   ├── chapel-of-still-light.html
@@ -29,11 +29,13 @@ static/
 ├── css/
 │   └── style.css                 All styles: tokens, splash, curtain, rail, pages, responsive
 ├── js/
-│   ├── main.js                   Every page: splash, page curtain, reveals, image fade,
-│   │                             parallax, clock, mobile menu, cursor label
+│   ├── main.js                   Every page: splash, page curtain, first-screen entrance
+│   │                             (nothing fades in on scroll), mobile menu, cursor label
 │   ├── home.js                   Home only: inertia + snap horizontal scroll, progress, panels
 │   └── archive.js                Index only: filter, sort, hover dim, floating preview
-├── images/                       20 placeholder JPGs (swap for real photography)
+├── images/                       20 placeholder JPGs (swap for real photography); images/800/
+│                                 holds an 800px copy of each for phones (srcset); share.jpg
+│                                 is the link-preview picture
 │   ├── monolith-1..3.jpg  timber-1..3.jpg  clay-1..3.jpg
 │   ├── basalt-1..3.jpg    chapel-1..3.jpg  courtyard-1..3.jpg
 │   └── studio-1..2.jpg

@@ -17,7 +17,7 @@ SITE = {
     "based": "Sri Lanka",
     "description": "Seedform is an independent 3D visualization studio based in Sri Lanka. Since 2020 we have handled local and international projects, from small houses to large infrastructure.",
     "email": "hello@seedform.lk",  # placeholder address
-    "phone": "+94 11 000 0000",  # placeholder: replace with the studio's number
+    "phone": "",  # left empty until the studio gives a number; shown only when filled in
     "founded": 2020,
     "year": 2026,
     "nav": [("archive.html", "Index", "archive"), ("studio.html", "Studio", "studio"), ("contact.html", "Contact", "contact")],
@@ -26,14 +26,14 @@ SITE = {
 }
 
 HOME = {
-    "kicker": "Selected work {founded} — {year}",
+    "kicker": "3D visualization studio, Sri Lanka",
     "headline": ["See it", "*before*", "you build it."],
     "facts_label": "Services",
     "facts": "Stills, film, interactive tours",
     "chapter_word": "Works.",
     "chapter_number": "/{yy}",
     "chapter_text": "A selection from {experience_words} years of work.",
-    "marquee": "Selected work / {founded} — {year} / Local & international / Small houses to large infrastructure /",
+    "marquee": "Selected work / {founded} – {year} / Local & international / Small houses to large infrastructure /",
     "end_text": "Every commission since {founded}, local and international, built or still on paper.",
 }
 
@@ -47,6 +47,8 @@ STUDIO = {
         "Seedform was founded in {founded} and is based in Sri Lanka. In {experience} years we have handled local and international projects, from small private houses to large infrastructure, for architects, engineers, developers and public clients.",
         "We make still images, films and interactive walkthroughs. The tools change; the questions stay the same: where the light comes from, how a material feels, and how a place will be used.",
     ],
+    "close_heading": "Commissions for architects and developers",
+    "close_text": "Send drawings or a model, the views you need and your deadline, and we will reply with a proposal.",
     "figures": [
         ("studio-1.jpg", 1600, 2000, "The studio"),
         ("studio-2.jpg", 2000, 1334, "Lighting tests, winter"),
@@ -68,7 +70,7 @@ PROJECTS = [
         "lead": "Stills and a short film for a concrete house above the Atlantic, built around a single cut of light.",
         "narrative": [
             "The architects needed images of an idea most clients find hard to picture: a house made almost entirely of one material, with a single opening on its entrance façade.",
-            "We modelled the board-formed concrete from the shuttering drawings, plank by plank, and spent most of the commission on one question: where the nine-metre slot of light falls at each hour of the day.",
+            "We modelled the board-formed concrete from the shuttering drawings, plank by plank, and spent most of the commission working out where the nine-metre slot of light falls at each hour of the day.",
             "The final set is eight stills and a ninety-second film that follows the blade of light from the hall to the dining table, from morning to dusk.",
         ],
         "materials": [("Board-formed concrete", "Pine shuttering, 120 mm boards", "#9a958d"), ("Honed basalt", "Floors and thresholds", "#2f2d2b"), ("Oiled oak", "Joinery and window frames", "#a88763")],
@@ -142,8 +144,8 @@ PROJECTS = [
 PRINCIPLES = [
     ("Start from the drawings", "Every image is built from the architect's own plans, sections and models. We do not invent what has not been designed."),
     ("Light before detail", "We set the sun, the sky and the hour before placing a single object. Most of an image is decided by its light."),
-    ("One image, one idea", "Each view should say one thing about the building. A few precise images serve a project better than many."),
-    ("Honest materials", "Concrete, timber and stone keep their real grain, weathering and imperfection, so a design can be judged as it will be built."),
+    ("A few precise images", "Each view should say one thing about the building. We would rather deliver a short set than pad it with near-copies."),
+    ("Materials as they will be built", "Concrete, timber and stone keep their real grain, weathering and imperfection, so a design is judged on the surfaces it will really have."),
 ]
 
 PEOPLE = [

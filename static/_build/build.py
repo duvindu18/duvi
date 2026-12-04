@@ -87,6 +87,11 @@ def tok(text):
                 .replace("{experience}", f'<span data-years-since="{founded}">{max(1, THIS_YEAR - founded)}</span>'))
 
 
+def tok_plain(text):
+    """tok() without the live spans, for <meta> text."""
+    return re.sub(r"<[^>]+>", "", tok(text)).replace('"', "&quot;")
+
+
 def rich(text):
     """tok() plus *word* -> light-weight accent."""
     return re.sub(r"\*(.+?)\*", r"<em>\1</em>", tok(text))
@@ -98,22 +103,22 @@ def reveal(lines, delay=0.0, tag="span", seed_stop=False):
     out = [rich(l) for l in lines]
     if seed_stop and out and out[-1].endswith("."):
         out[-1] = out[-1][:-1] + '<span class="seed-stop">.</span>'
-    inner = "".join(f'<span class="line"><span style="--i:{i}">{l}</span></span>' for i, l in enumerate(out))
+    # A space between the lines, so the headline reads as words to screen readers and search.
+    inner = " ".join(f'<span class="line"><span style="--i:{i}">{l}</span></span>' for i, l in enumerate(out))
     return f'<{tag} class="reveal" data-reveal style="--d:{delay}s">{inner}</{tag}>'
 
 
-def img_tag(root, file, w, h, alt="", eager=False, parallax=None):
-    """<img> (optionally wrapped for parallax) without the surrounding frame."""
+def img_tag(root, file, w, h, alt="", eager=False, sizes="100vw"):
+    """<img> with an 800px copy (images/800/) in its srcset, so phones load the small file."""
     loading = 'fetchpriority="high"' if eager else 'loading="lazy"'
-    img = f'<img src="{root}images/{file}" width="{w}" height="{h}" alt="{alt}" {loading} decoding="async">'
-    if parallax is not None:
-        img = f'<div class="parallax-inner" data-parallax="{parallax}">{img}</div>'
-    return img
+    srcset = f'{root}images/800/{file} 800w, {root}images/{file} {w}w'
+    return (f'<img src="{root}images/{file}" srcset="{srcset}" sizes="{sizes}" width="{w}" height="{h}" '
+            f'alt="{alt}" {loading} decoding="async">')
 
 
-def frame(root, file, w, h, alt="", cls="", eager=False, parallax=None):
+def frame(root, file, w, h, alt="", cls="", eager=False, sizes="100vw"):
     classes = f"frame {cls}".strip()
-    return f'<div class="{classes}">{img_tag(root, file, w, h, alt, eager, parallax)}</div>'
+    return f'<div class="{classes}">{img_tag(root, file, w, h, alt, eager, sizes)}</div>'
 
 
 def proj_href(root, p):
@@ -148,6 +153,13 @@ def splash(root):
 </div>"""
 
 
+def start_button(root, cls=""):
+    """The main action, "Start a project": the dark button with the curtain and the label roll."""
+    c = f"btn-dark {cls}".strip()
+    return (f'<a class="{c}" href="{root}contact.html"><span class="btn-roll"><span data-label="Start a project">Start a project</span></span>'
+            '<i class="btn-arrow" aria-hidden="true">→</i></a>')
+
+
 def rail(root, current):
     items = ""
     for i, (href, label, key) in enumerate(SITE["nav"]):
@@ -169,7 +181,7 @@ def rail(root, current):
   <nav class="rail__nav" aria-label="Primary">
     <ul>
 {items}    </ul>
-    <a class="btn-dark" href="{root}contact.html"><span class="btn-roll"><span data-label="Start a project">Start a project</span></span><i class="btn-arrow" aria-hidden="true">→</i></a>
+    {start_button(root)}
   </nav>
   <div>
     <div class="rail__theme"><button class="theme-toggle" type="button" aria-pressed="false" data-theme-toggle><span class="dot" aria-hidden="true"></span><span data-theme-label>Dark mode</span></button></div>
@@ -181,8 +193,8 @@ def rail(root, current):
 def mobile(root):
     links = [("index.html", "Home")] + [(h, l) for h, l, _ in SITE["nav"]]
     items = "".join(
-        f'<li><a href="{root}{h}"><span class="serif">{l}</span><span class="label">0{i + 1}</span></a></li>'
-        for i, (h, l) in enumerate(links)
+        f'<li><a href="{root}{h}"><span class="serif">{l}</span></a></li>'
+        for h, l in links
     )
     return f"""
 <header class="mobile-bar">
@@ -200,18 +212,26 @@ def mobile(root):
 </div>"""
 
 
-def page(filename, *, title, description, body, current="", root="", scripts=()):
-    full_title = SITE["full_name"] if not title else f"{title} — {SITE['name']}"
+def page(filename, *, title, description, body, current="", root="", scripts=(), image="images/share.jpg"):
+    full_title = f"{SITE['name']}: {SITE['descriptor'].lower()} studio in {SITE['based']}" if not title else f"{title} – {SITE['name']}"
     js = "\n".join(f'<script src="{root}js/{s}" defer></script>' for s in ("main.js", *scripts))
     html = f"""<!doctype html>
-<html lang="en">
+<html lang="en" data-type="service">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{full_title}</title>
 <meta name="description" content="{description}">
-<meta name="theme-color" content="#F4F1EA" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#131814" media="(prefers-color-scheme: dark)">
+<meta name="page-type" content="service">
+<meta name="site-kind" content="other">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{SITE['name']}">
+<meta property="og:title" content="{full_title}">
+<meta property="og:description" content="{description}">
+<meta property="og:image" content="{root}{image}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#F0EEE9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#123524" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="{root}favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="{root}apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -225,9 +245,10 @@ def page(filename, *, title, description, body, current="", root="", scripts=())
   try {{ var t = localStorage.getItem("seedform:theme"); if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t); }} catch (e) {{}}
 </script>
 {js}
+<noscript><style>#splash, #curtain {{ display: none !important; }} [data-animate], .reveal .line > span, .plate .frame, .mosaic, .p-panel__media {{ opacity: 1 !important; transform: none !important; clip-path: none !important; }}</style></noscript>
 </head>
 <body data-page="{current or 'home'}">
-<a class="sr-only" href="#main">Skip to content</a>
+<a class="skip-link" href="#main">Skip to content</a>
 {splash(root)}
 <div id="curtain" aria-hidden="true"></div>
 {rail(root, current)}
@@ -248,7 +269,8 @@ def page(filename, *, title, description, body, current="", root="", scripts=())
 # ---------------------------------------------------------------- pages
 def home():
     P = PROJECTS
-    cols = [[(P[1], 1), (P[3], 0), (P[0], 2)], [(P[2], 0), (P[4], 2), (P[5], 1)], [(P[0], 1), (P[5], 2), (P[3], 1)]]
+    # The mosaic avoids each project's first figure: that one leads its panel and card.
+    cols = [[(P[1], 1), (P[3], 2), (P[0], 2)], [(P[2], 2), (P[4], 2), (P[5], 1)], [(P[0], 1), (P[5], 2), (P[3], 1)]]
     mosaic = ""
     for c, col in enumerate(cols):
         links = ""
@@ -256,7 +278,7 @@ def home():
             f, w, h, cap = p["figures"][fi]
             links += (
                 f'<a href="{proj_href("", p)}" data-cursor="{p["title"]}">'
-                f'{frame("", f, w, h, alt=f"{p["title"]}: {cap}", cls="frame--hover")}</a>'
+                f'{frame("", f, w, h, alt=f"{p["title"]}: {cap}", cls="frame--hover", eager=True, sizes="(min-width: 1024px) 40vw, 75vw")}</a>'
             )
         mosaic += f'<div class="mosaic__col" data-col="{c}">{links}</div>'
 
@@ -265,11 +287,11 @@ def home():
         f, w, h, _ = p["figures"][0]
         panels += f"""
       <a class="p-panel{' is-active' if i == 0 else ''}" href="{proj_href('', p)}" data-snap data-cursor="View project">
-        <div class="p-panel__media" aria-hidden="true">{frame('', f, w, h)}</div>
+        <div class="p-panel__media" aria-hidden="true">{frame('', f, w, h, sizes="75vh")}</div>
         <div class="p-panel__body">
           <div class="p-panel__num"><strong>{p['index']}</strong><small>’{str(p['year'])[2:]}</small></div>
           <div class="p-panel__meta"><b>{p['city']} / {p['country']}</b><br>{p['typology']}<br>{p['year']}</div>
-          <h2 class="p-panel__title">{p['title']}</h2>
+          <h3 class="p-panel__title">{p['title']}</h3>
           <div class="p-panel__foot">
             <span class="p-panel__status">{p['status']}</span>
             <span class="p-panel__cta">See project <i>→</i></span>
@@ -282,9 +304,9 @@ def home():
         f, w, h, _ = p["figures"][0]
         cards += f"""
       <a class="card" href="{proj_href('', p)}">
-        <div class="frame" style="aspect-ratio:4/5">{img_tag('', f, w, h, alt=p['title'])}<span class="card__num">{p['index']}</span></div>
-        <div class="card__head"><h2 class="serif">{p['title']}</h2><span class="label">{p['year']}</span></div>
-        <p class="label">{p['city']}, {p['country']} — {p['typology']}</p>
+        <div class="frame" style="aspect-ratio:4/5">{img_tag('', f, w, h, alt=p['title'], sizes="(min-width: 640px) 50vw, 100vw")}</div>
+        <div class="card__head"><h3 class="serif">{p['title']}</h3><span class="label">{p['year']}</span></div>
+        <p class="label">{p['typology']}, {p['city']}, {p['country']}</p>
       </a>"""
 
     run = (tok(HOME["marquee"]).rstrip() + " ") * 3
@@ -296,7 +318,10 @@ def home():
       <p class="label" data-animate="fade" style="--d:.6s">{tok(HOME['kicker'])}</p>
       <h1 class="display">{reveal(HOME["headline"], 0.15, seed_stop=True)}</h1>
       <div class="intro__facts" data-animate style="--d:.7s">
-        <p>{SITE['description']}</p>
+        <div class="intro__lead">
+          <p>{SITE['description']}</p>
+          {start_button('')}
+        </div>
         <dl>
           <dt class="label">Founded</dt><dd>{SITE['founded']}</dd>
           <dt class="label">Based</dt><dd>{SITE['based']}</dd>
@@ -311,15 +336,15 @@ def home():
     </div>
 
     <div class="panel chapter" data-snap>
-      <div class="chapter__run"><div class="marquee marquee--l" style="--dur:40s"><span class="label">{run}</span><span class="label">{run}</span></div></div>
+      <div class="chapter__run"><p class="sr-only">{tok(HOME['marquee'])}</p><div class="marquee marquee--l" style="--dur:40s" aria-hidden="true"><span class="label">{run}</span><span class="label">{run}</span></div></div>
       <div class="chapter__body">
-        <p class="chapter__big">{HOME['chapter_word']}</p>
+        <h2 class="chapter__big">{HOME['chapter_word']}</h2>
         <div class="chapter__row">
           <p class="chapter__num">{tok(HOME['chapter_number'])}</p>
           <p>{tok(HOME['chapter_text'])}</p>
         </div>
       </div>
-      <div class="chapter__foot"><span class="label">Chapter 01</span><span class="label">{len(P):02d} projects</span></div>
+      <div class="chapter__foot"><span class="label">{len(P)} projects</span></div>
     </div>
 
     <div class="panels" data-panels>{panels}
@@ -331,7 +356,7 @@ def home():
     <div class="panel end" data-snap>
       <p class="label">Continue</p>
       <a class="serif" href="archive.html" data-cursor="Open index">The full<br><em>index</em><span class="arrow">→</span></a>
-      <p class="tiny muted">{tok(HOME['end_text'])}</p>
+      <p class="tiny">{tok(HOME['end_text'])}</p>
     </div>
   </div>
 
@@ -344,7 +369,7 @@ def home():
     </div>
   </div>
 </section>"""
-    page("index.html", title="", description=SITE["description"], body=body, scripts=("home.js",))
+    page("index.html", title="", description=tok_plain(SITE["description"]), body=body, scripts=("home.js",))
 
 
 def archive():
@@ -366,7 +391,7 @@ def archive():
       </a>
     </li>"""
     previews = "".join(
-        f'<img src="images/{p["figures"][0][0]}" alt="" data-slug="{p["slug"]}" data-tag="{p["index"]} — {p["city"]}" loading="lazy">' for p in PROJECTS
+        f'<img src="images/800/{p["figures"][0][0]}" alt="" data-slug="{p["slug"]}" loading="lazy">' for p in PROJECTS
     )
     body = f"""
 <div class="container">
@@ -398,8 +423,8 @@ def archive():
   <ul class="rows" data-rows>{rows}
   </ul>
 </div>
-<div class="preview" aria-hidden="true" data-preview-box>{previews}<span class="tag" data-preview-tag></span></div>"""
-    page("archive.html", title="Index", description=f"Index of works by {SITE['name']}.", body=body, current="archive", scripts=("archive.js",))
+<div class="preview" aria-hidden="true" data-preview-box>{previews}</div>"""
+    page("archive.html", title="Index of works", description=tok_plain(f"All {SITE['name']} commissions since {{founded}}, from small houses to large infrastructure, sorted by name, year or project."), body=body, current="archive", scripts=("archive.js",))
 
 
 def project(i, p):
@@ -412,12 +437,12 @@ def project(i, p):
     spec_html = "".join(f'<div><dt class="label">{k}</dt><dd>{v}</dd></div>' for k, v in specs)
     # Client and materials stay in content.py but are not shown (visualization studio).
     plates = ""
+    # No captions under the renders: what each one shows is in its alt text.
     for n, (f, w, h, cap) in enumerate(p["figures"]):
         plates += f"""
-      <figure class="plate" data-inview>
-        <div class="frame frame--hover" style="aspect-ratio:{w}/{h}">{img_tag(root, f, w, h, alt=f"{p['title']}: {cap}", eager=n == 0, parallax=9)}</div>
-        <figcaption><b class="tabular">Fig. {n + 1:02d}</b><span>{cap}</span></figcaption>
-      </figure>"""
+      <div class="plate" data-inview>
+        <div class="frame frame--hover" style="aspect-ratio:{w}/{h}">{img_tag(root, f, w, h, alt=f"{p['title']}: {cap}", eager=n == 0, sizes="(min-width: 1024px) 58vw, 100vw")}</div>
+      </div>"""
     inset = p["figures"][1]
     plate = p["figures"][2]
     paras = "".join(f"<p>{t}</p>" for t in p["narrative"])
@@ -444,26 +469,25 @@ def project(i, p):
   </div>
 
   <section class="spread" aria-label="Project text">
-    <div class="spread__meta"><p class="label">Monograph</p><p class="label">pp. {int(p['index']) * 12} — {int(p['index']) * 12 + 1}</p></div>
+    <div class="spread__meta"><p class="label">Monograph</p><p class="label">Pages {int(p['index']) * 12}–{int(p['index']) * 12 + 1}</p></div>
     <div class="spread__book" data-animate>
       <div class="spread__page">
         <p class="spread__kicker">{p['title']}</p>
-        <div class="spread__inset">{frame(root, inset[0], inset[1], inset[2], alt=inset[3])}</div>
-        <hr>
+        <div class="spread__inset">{frame(root, inset[0], inset[1], inset[2], alt=inset[3], sizes="(min-width: 1024px) 24vw, 100vw")}</div>
         <div class="spread__text">{paras}</div>
-        <p class="spread__credit">{p['title']} by {SITE['name']}{(' — ' + p['team']) if p['team'] else ''}</p>
+        <p class="spread__credit">{p['title']}, visualization by {SITE['name']}</p>
       </div>
-      <div class="spread__plate">{frame(root, plate[0], plate[1], plate[2], alt=plate[3])}</div>
+      <div class="spread__plate">{frame(root, plate[0], plate[1], plate[2], alt=plate[3], sizes="(min-width: 1024px) 45vw, 100vw")}</div>
     </div>
   </section>
 
   <a class="next" href="{proj_href(root, nxt)}" data-cursor="Next project">
     <div class="next__text">
-      <span class="label">Next project — {nxt['index']}</span>
+      <span class="label">Next project</span>
       <span class="display next__title">{nxt['title']} →</span>
-      <span class="label">{nxt['city']}, {nxt['country']} — {nxt['year']}</span>
+      <span class="label">{nxt['city']}, {nxt['country']}, {nxt['year']}</span>
     </div>
-    <div class="next__img">{frame(root, nf[0], nf[1], nf[2])}</div>
+    <div class="next__img">{frame(root, nf[0], nf[1], nf[2], sizes="(min-width: 1024px) 40vw, 100vw")}</div>
   </a>
 </article>"""
     page(f"projects/{p['slug']}.html", title=p["title"], description=p["lead"], body=body, current="archive", root=root)
@@ -471,8 +495,8 @@ def project(i, p):
 
 def studio():
     principles = "".join(
-        f'<li class="principle"><span class="label label--ink tabular">0{i + 1}</span><div><h2>{t}</h2><p>{b}</p></div></li>'
-        for i, (t, b) in enumerate(PRINCIPLES)
+        f'<li class="principle"><div><h3>{t}</h3><p>{b}</p></div></li>'
+        for t, b in PRINCIPLES
     )
     # People and Recognition stay in content.py but are not shown for now.
     f1, f2 = STUDIO["figures"]
@@ -489,25 +513,31 @@ def studio():
   </header>
 
   <section class="studio-sec">
-    <figure class="plate" data-inview>
-      <div class="frame" style="aspect-ratio:{f1[1]}/{f1[2]}">{img_tag('', f1[0], f1[1], f1[2], alt=f1[3], parallax=9)}</div>
-      <figcaption><b>Fig. 01</b><span>{f1[3]}</span></figcaption>
-    </figure>
-    <div><p class="label">Principles</p><ol class="list">{principles}</ol></div>
+    <div class="plate" data-inview>
+      <div class="frame" style="aspect-ratio:{f1[1]}/{f1[2]}">{img_tag('', f1[0], f1[1], f1[2], alt=f1[3], sizes="(min-width: 1024px) 40vw, 100vw")}</div>
+    </div>
+    <div><h2 class="label">Principles</h2><ol class="list">{principles}</ol></div>
   </section>
 
 
-  <figure class="plate" data-inview>
-    <div class="frame" style="aspect-ratio:{f2[1]}/{f2[2]}">{img_tag('', f2[0], f2[1], f2[2], alt=f2[3], parallax=6)}</div>
-    <figcaption><b>Fig. 02</b><span>{f2[3]}</span></figcaption>
-  </figure>
+  <div class="plate" data-inview>
+    <div class="frame" style="aspect-ratio:{f2[1]}/{f2[2]}">{img_tag('', f2[0], f2[1], f2[2], alt=f2[3], sizes="(min-width: 1024px) 80vw, 100vw")}</div>
+  </div>
+
+  <section class="studio-close">
+    <h2 class="serif">{STUDIO['close_heading']}</h2>
+    <div class="studio-close__body">
+      <p>{tok(STUDIO['close_text'])}</p>
+      {start_button('')}
+    </div>
+  </section>
 </div>"""
-    page("studio.html", title="Studio", description=f"About {SITE['name']}.", body=body, current="studio")
+    page("studio.html", title="Studio", description=tok_plain(f"{SITE['name']} is a {SITE['descriptor'].lower()} studio founded in {{founded}} in {SITE['based']}: stills, films and walkthroughs built from the architect's own drawings."), body=body, current="studio")
 
 
 def contact():
     extra = "".join(
-        f'<div><p class="label">{label}</p><p class="serif">{mail}</p><p class="small muted" style="margin-top:8px">{note}</p></div>'
+        f'<div><p class="label">{label}</p><p class="serif">{mail}</p><p class="small" style="margin-top:8px">{note}</p></div>'
         for label, mail, note in CONTACTS
     )
     social = "".join(f'<li><a class="social-link social-link--named" href="{h}" target="_blank" rel="noreferrer">{social_icon(h, s)}<span>{n}</span></a></li>' for h, n, s in SITE["social"])
@@ -521,10 +551,10 @@ def contact():
     <div>
       <p class="label">New projects</p>
       <a class="contact__mail hairline-link" href="mailto:{SITE['email']}">{SITE['email']}</a>
-      <p class="small" style="margin-top:12px">{SITE['phone']}</p>
-      <p class="small muted" style="margin-top:24px;max-width:360px">{tok(CONTACT_PAGE['intro'])}</p>
+      {f'<p class="small" style="margin-top:12px">{SITE["phone"]}</p>' if SITE.get("phone") else ""}
+      <p class="small" style="margin-top:24px;max-width:360px">{tok(CONTACT_PAGE['intro'])}</p>
     </div>
-    <div><p class="label">Studio</p><p class="serif contact__based">{SITE['based']}</p><p class="small muted" style="margin-top:8px">{CONTACT_PAGE['based_note']}</p></div>
+    <div><p class="label">Studio</p><p class="serif contact__based">{SITE['based']}</p><p class="small" style="margin-top:8px">{CONTACT_PAGE['based_note']}</p></div>
     {extra}
     <div class="contact__foot">
       <p class="label">© {tok('{year}')} {SITE['full_name']}</p>
@@ -532,7 +562,7 @@ def contact():
     </div>
   </div>
 </div>"""
-    page("contact.html", title="Contact", description=f"Contact {SITE['name']}.", body=body, current="contact")
+    page("contact.html", title="Contact", description=tok_plain(CONTACT_PAGE['intro']), body=body, current="contact")
 
 
 def not_found():

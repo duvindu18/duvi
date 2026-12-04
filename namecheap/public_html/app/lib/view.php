@@ -111,25 +111,40 @@ function reveal(array $lines, float $delay = 0.0, bool $seedStop = false): strin
         if ($seedStop && $i === $last && substr($out, -1) === '.') {
             $out = substr($out, 0, -1) . '<span class="seed-stop">.</span>';
         }
-        $html .= '<span class="line"><span style="--i:' . $i . '">' . $out . '</span></span>';
+        // A space between the lines, so the headline reads as words to screen readers and search.
+        $html .= ($i ? ' ' : '') . '<span class="line"><span style="--i:' . $i . '">' . $out . '</span></span>';
     }
     return '<span class="reveal" data-reveal style="--d:' . $delay . 's">' . $html . '</span>';
 }
 
-/** <img> for a figure, optionally wrapped for scroll parallax. */
-function img_tag(array $fig, string $alt = '', bool $eager = false, ?int $parallax = null): string
+/** The 800px copy of an image (beside it in an 800/ folder), or null when there is none. */
+function small_src(string $src): ?string
 {
-    $loading = $eager ? 'fetchpriority="high"' : 'loading="lazy"';
-    $img = '<img src="' . e(url($fig['src'])) . '" width="' . (int) $fig['w'] . '" height="' . (int) $fig['h'] . '" alt="' . e($alt) . '" ' . $loading . ' decoding="async">';
-    if ($parallax !== null) {
-        $img = '<div class="parallax-inner" data-parallax="' . $parallax . '">' . $img . '</div>';
-    }
-    return $img;
+    $small = dirname($src) . '/800/' . basename($src);
+    return is_file(PUBLIC_DIR . '/' . $small) ? $small : null;
 }
 
-function frame(array $fig, string $alt = '', string $cls = ''): string
+/** <img> for a figure; phones get the 800px copy through srcset when it exists. */
+function img_tag(array $fig, string $alt = '', bool $eager = false, string $sizes = '100vw'): string
 {
-    return '<div class="' . e(trim('frame ' . $cls)) . '">' . img_tag($fig, $alt) . '</div>';
+    $loading = $eager ? 'fetchpriority="high"' : 'loading="lazy"';
+    $srcset = '';
+    $small = small_src($fig['src']);
+    if ($small && (int) $fig['w'] > 800) {
+        $srcset = ' srcset="' . e(url($small)) . ' 800w, ' . e(url($fig['src'])) . ' ' . (int) $fig['w'] . 'w" sizes="' . e($sizes) . '"';
+    }
+    return '<img src="' . e(url($fig['src'])) . '"' . $srcset . ' width="' . (int) $fig['w'] . '" height="' . (int) $fig['h'] . '" alt="' . e($alt) . '" ' . $loading . ' decoding="async">';
+}
+
+function frame(array $fig, string $alt = '', string $cls = '', string $sizes = '100vw', bool $eager = false): string
+{
+    return '<div class="' . e(trim('frame ' . $cls)) . '">' . img_tag($fig, $alt, $eager, $sizes) . '</div>';
+}
+
+/** The main action, "Start a project": the dark button with the curtain and the label roll. */
+function start_button(string $cls = ''): string
+{
+    return '<a class="' . e(trim('btn-dark ' . $cls)) . '" href="' . e(url('contact')) . '"><span class="btn-roll"><span data-label="Start a project">Start a project</span></span><i class="btn-arrow" aria-hidden="true">→</i></a>';
 }
 
 /** Full HTML document around a page body. */
@@ -137,7 +152,8 @@ function layout(string $body, array $meta): string
 {
     $c = content();
     $site = $c['site'];
-    $title = ($meta['title'] ?? '') !== '' ? $meta['title'] . ' — ' . $site['name'] : $site['name'];
+    $title = ($meta['title'] ?? '') !== '' ? $meta['title'] . ' – ' . $site['name']
+        : $site['name'] . ($site['descriptor'] !== '' ? ': ' . strtolower($site['descriptor']) . ' studio' . ($site['based'] !== '' ? ' in ' . $site['based'] : '') : '');
     $description = tokens($meta['description'] ?? $site['description']);
     $current = $meta['current'] ?? '';
     $scripts = array_merge(['js/main.js'], $meta['scripts'] ?? []);
@@ -147,12 +163,14 @@ function layout(string $body, array $meta): string
 
     ob_start(); ?>
 <!doctype html>
-<html lang="en">
+<html lang="en" data-type="service">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($title) ?></title>
 <meta name="description" content="<?= e($description) ?>">
+<meta name="page-type" content="service">
+<meta name="site-kind" content="other">
 <link rel="canonical" href="<?= e($canonical) ?>">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="<?= e($site['name']) ?>">
@@ -166,8 +184,8 @@ function layout(string $body, array $meta): string
 <?php if (!empty($meta['noindex'])): ?>
 <meta name="robots" content="noindex">
 <?php endif; ?>
-<meta name="theme-color" content="#F4F1EA" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#131814" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F0EEE9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#123524" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="<?= e(asset('favicon-32.png')) ?>" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="<?= e(asset('apple-touch-icon.png')) ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -183,9 +201,10 @@ function layout(string $body, array $meta): string
 <?php foreach ($scripts as $s): ?>
 <script src="<?= e(asset($s)) ?>" defer></script>
 <?php endforeach; ?>
+<noscript><style>#splash, #curtain { display: none !important; } [data-animate], .reveal .line > span, .plate .frame, .mosaic, .p-panel__media { opacity: 1 !important; transform: none !important; clip-path: none !important; }</style></noscript>
 </head>
 <body data-page="<?= e($current ?: 'home') ?>">
-<a class="sr-only" href="#main">Skip to content</a>
+<a class="skip-link" href="#main">Skip to content</a>
 <?= splash_html() ?>
 <div id="curtain" aria-hidden="true"></div>
 <?= rail_html($current) ?>
@@ -264,7 +283,7 @@ function rail_html(string $current): string
   <nav class="rail__nav" aria-label="Primary">
     <ul>
 ' . $items . '    </ul>
-    <a class="btn-dark" href="' . e(url('contact')) . '"><span class="btn-roll"><span data-label="Start a project">Start a project</span></span><i class="btn-arrow" aria-hidden="true">→</i></a>
+    ' . start_button() . '
   </nav>
   <div>
     <div class="rail__theme">' . theme_toggle() . '</div>
@@ -280,8 +299,8 @@ function mobile_html(): string
         return [$n[0], $n[1]];
     }, nav_items()));
     $items = '';
-    foreach ($links as $i => [$path, $label]) {
-        $items .= '<li><a href="' . e(url($path)) . '"><span class="serif">' . e($label) . '</span><span class="label">' . pad2($i + 1) . '</span></a></li>';
+    foreach ($links as [$path, $label]) {
+        $items .= '<li><a href="' . e(url($path)) . '"><span class="serif">' . e($label) . '</span></a></li>';
     }
     $mail = $site['email'] !== '' ? '<a href="mailto:' . e($site['email']) . '">' . e($site['email']) . '</a>' : '';
     return '

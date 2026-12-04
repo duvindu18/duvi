@@ -13,6 +13,8 @@ if (admin_post_guard()) {
     $s = $c['studio'];
     $s['headline'] = array_slice(lines(post_str('headline')), 0, 5);
     $s['paragraphs'] = paragraphs(post_str('paragraphs'));
+    $s['close_heading'] = mb_substr(post_str('close_heading'), 0, 120);
+    $s['close_text'] = mb_substr(post_str('close_text'), 0, 400);
     $s['principles'] = repeater_rows('principles', ['title', 'body'], 'title', ['title' => 80, 'body' => 400]);
     $s['people'] = repeater_rows('people', ['name', 'role'], 'name', ['name' => 80, 'role' => 80]);
     $s['recognition'] = repeater_rows('recognition', ['year', 'award', 'project'], 'award', ['year' => 10, 'award' => 160, 'project' => 120]);
@@ -54,7 +56,12 @@ admin_head('Studio page', 'studio'); ?>
       <h2>Images</h2>
       <?= f_figures('figures', 'Studio images', $s['figures'], 'Two images: the first sits beside the principles, the second runs full width at the end of the page.') ?>
     </section>
-    <section class="card"><?= f_repeater('principles', 'Principles', ['title' => ['Title', 'text', 'w-3'], 'body' => ['Text', 'textarea', 'w-7']], $s['principles'], 'Add principle', 'Numbered automatically in this order.') ?></section>
+    <section class="card"><?= f_repeater('principles', 'Principles', ['title' => ['Title', 'text', 'w-3'], 'body' => ['Text', 'textarea', 'w-7']], $s['principles'], 'Add principle', 'Shown in this order.') ?></section>
+    <section class="card">
+      <h2>Closing</h2>
+      <?= f_text('close_heading', 'Heading', $s['close_heading'] ?? '', 'The page ends with this heading, a line of text and the Start a project button. Leave both empty to end on the last image.') ?>
+      <?= f_area('close_text', 'Text', $s['close_text'] ?? '', '', 3) ?>
+    </section>
     <section class="card">
       <h2>Sections</h2>
       <label class="switch"><input type="checkbox" name="show_people" value="1"<?= !empty($s['show_people']) ? ' checked' : '' ?>><span class="switch__ui" aria-hidden="true"></span><span>Show People on the Studio page</span></label>

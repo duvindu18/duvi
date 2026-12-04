@@ -87,8 +87,10 @@ Tips:
 - In headlines, wrap a word in `*asterisks*` to set it in the light weight, for example
   `by *mass,* light`.
 - Upload photos straight from the camera if you like: anything larger than 2400 px is
-  scaled down automatically and phone photos are turned the right way up.
-  JPG, PNG or WebP, up to 15 MB each.
+  scaled down automatically and phone photos are turned the right way up. An 800 px copy
+  of each upload is saved beside it (in an `800` folder) so phones load the small file.
+  JPG, PNG or WebP, up to 15 MB each. Captions are used as the images' alt text; they are
+  not printed under the pictures.
 - The **logo** is the Seedform wordmark (design system edition 2), built in as live text: "seed" in
   Inter SemiBold, "form" in Playfair Display Black, and a sand full stop as the seed. It uses the
   stacked form on the loading screen, one line in the menus and the "sf." monogram on very narrow

@@ -37,9 +37,17 @@ $projects = published_projects();
 
 switch (true) {
     case $path === '':
-        // Mosaic: 9 tiles, cycling through every published figure.
+        // Mosaic: 9 tiles, cycling through the published figures. Covers (the first
+        // figure) lead their panel and card, so they join only when nothing else is there.
         $pool = [];
-        for ($round = 0; $round < 3; $round++) {
+        for ($round = 1; $round < 3; $round++) {
+            foreach ($projects as $p) {
+                if (isset($p['figures'][$round])) {
+                    $pool[] = [$p, $p['figures'][$round]];
+                }
+            }
+        }
+        for ($round = 0; $round < 1 && !$pool; $round++) {
             foreach ($projects as $p) {
                 if (isset($p['figures'][$round])) {
                     $pool[] = [$p, $p['figures'][$round]];
@@ -63,7 +71,7 @@ switch (true) {
     case $path === 'works':
         send_page(layout(
             render('works', compact('c', 'projects')),
-            ['title' => 'Index', 'description' => 'Index of works by ' . $c['site']['name'] . '.', 'current' => 'works',
+            ['title' => 'Index of works', 'description' => 'All ' . $c['site']['name'] . ' commissions' . ($c['site']['founded'] !== '' ? ' since ' . $c['site']['founded'] : '') . ', from small houses to large infrastructure, sorted by name, year or project.', 'current' => 'works',
              'scripts' => ['js/archive.js'], 'path' => 'works', 'edit' => url('admin/')]
         ));
         break;
@@ -99,7 +107,7 @@ switch (true) {
     case $path === 'studio':
         send_page(layout(
             render('studio', compact('c')),
-            ['title' => 'Studio', 'description' => 'About ' . $c['site']['name'] . '.', 'current' => 'studio',
+            ['title' => 'Studio', 'description' => $c['site']['name'] . ' is a ' . strtolower($c['site']['descriptor']) . ' studio' . ($c['site']['founded'] !== '' ? ' founded in ' . $c['site']['founded'] : '') . ($c['site']['based'] !== '' ? ' in ' . $c['site']['based'] : '') . ': stills, films and walkthroughs built from the architect\'s own drawings.', 'current' => 'studio',
              'path' => 'studio', 'image' => $c['studio']['figures'][0] ?? null, 'edit' => url('admin/studio.php')]
         ));
         break;
@@ -107,7 +115,7 @@ switch (true) {
     case $path === 'contact':
         send_page(layout(
             render('contact', compact('c')),
-            ['title' => 'Contact', 'description' => 'Contact ' . $c['site']['name'] . '.', 'current' => 'contact',
+            ['title' => 'Contact', 'description' => $c['contact']['intro'] !== '' ? $c['contact']['intro'] : 'Start a project with ' . $c['site']['name'] . '.', 'current' => 'contact',
              'path' => 'contact', 'edit' => url('admin/contact.php')]
         ));
         break;

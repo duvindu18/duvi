@@ -3,8 +3,7 @@
    - Splash screen (marquee bands + rolling counter, once per session)
    - Page curtain transitions between internal links
    - "Ready" lifecycle that gates entrance animations
-   - Line reveals / fade-ins on scroll (IntersectionObserver)
-   - Image fade-in on load, scroll parallax
+   - Line reveals and fade-ins for the first screen (the entrance)
    - Light / dark theme switch, live year values, mobile menu, cursor label
    ========================================================================== */
 (function () {
@@ -50,7 +49,7 @@
     var loaded = document.readyState === "complete";
     window.addEventListener("load", function () { loaded = true; });
 
-    var duration = reduceMotion ? 600 : 2600;
+    var duration = reduceMotion ? 600 : 1800;
     var start = performance.now();
 
     function render(value) {
@@ -73,12 +72,11 @@
         splash.classList.add("is-settle"); // bands part, wordmark resolves
         setTimeout(function () {
           splash.classList.add("is-exit"); // sheet lifts away
-          setTimeout(function () {
-            splash.remove();
-            root.style.overflow = "";
-            try { sessionStorage.setItem(SPLASH_KEY, "1"); } catch (e) {}
-            setReady();
-          }, reduceMotion ? 0 : 1100);
+          // The headline starts its entrance while the sheet lifts.
+          root.style.overflow = "";
+          try { sessionStorage.setItem(SPLASH_KEY, "1"); } catch (e) {}
+          setReady();
+          setTimeout(function () { splash.remove(); }, reduceMotion ? 0 : 1100);
         }, reduceMotion ? 0 : 1100);
       }, 250);
     }
@@ -120,43 +118,18 @@
   }
 
   /* --------------------------------------------------------------------- Reveals */
+  // The entrance plays once, for what sits on the page's first screen. Everything
+  // further down is simply there: nothing fades in on scroll.
   function initReveals() {
     var targets = document.querySelectorAll("[data-reveal], [data-animate], [data-inview], [data-mosaic]");
-    if (!("IntersectionObserver" in window)) {
-      targets.forEach(function (el) { el.classList.add("is-in"); });
-      return;
-    }
-    var io = new IntersectionObserver(
-      function (entries) {
-        entries.forEach(function (entry) {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-in");
-            io.unobserve(entry.target);
-          }
-        });
-      },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.01 }
-    );
-    // Elements already on screen reveal immediately. (A fully clipped element,
-    // e.g. the mosaic's clip-path wipe, never reports as intersecting.)
-    var vw = window.innerWidth, vh = window.innerHeight;
+    var vw = window.innerWidth, vh = window.innerHeight, sy = window.scrollY || 0;
     targets.forEach(function (el) {
       var r = el.getBoundingClientRect();
-      var onScreen = r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw;
-      if (onScreen) el.classList.add("is-in");
-      else io.observe(el);
+      var top = r.top + sy, bottom = r.bottom + sy;
+      var onScreen = bottom > 0 && top < vh && r.right > 0 && r.left < vw;
+      if (!onScreen) el.classList.add("is-static");
+      el.classList.add("is-in");
     });
-    // Panels in the horizontal home track scroll sideways; reveal them as the track moves.
-    var track = document.querySelector("[data-track]");
-    if (track) {
-      track.addEventListener("scroll", function () {
-        targets.forEach(function (el) {
-          if (el.classList.contains("is-in")) return;
-          var r = el.getBoundingClientRect();
-          if (r.left < window.innerWidth && r.right > 0) el.classList.add("is-in");
-        });
-      }, { passive: true });
-    }
   }
 
   /* --------------------------------------------------------------------- Images */
@@ -165,32 +138,13 @@
       if (img.complete && img.naturalWidth) img.classList.add("is-loaded");
       else img.addEventListener("load", function () { img.classList.add("is-loaded"); }, { once: true });
     });
-  }
-
-  /* --------------------------------------------------------------------- Parallax */
-  function initParallax() {
-    var items = Array.prototype.slice.call(document.querySelectorAll("[data-parallax]"));
-    if (!items.length || reduceMotion) return;
-    var ticking = false;
-
-    function update() {
-      ticking = false;
-      var vh = window.innerHeight;
-      items.forEach(function (el) {
-        var box = el.parentElement.getBoundingClientRect();
-        if (box.bottom < -100 || box.top > vh + 100) return;
-        var progress = (vh - box.top) / (vh + box.height); // 0 → 1 while passing
-        var strength = parseFloat(el.getAttribute("data-parallax")) || 9;
-        var y = (progress * 2 - 1) * strength;
-        el.style.transform = "translate3d(0," + y.toFixed(2) + "%,0)";
+    // The home track scrolls sideways, where lazy images would only start
+    // loading as they come into view: on a desktop, fetch them up front.
+    if (window.matchMedia("(min-width: 1024px)").matches) {
+      document.querySelectorAll("[data-track] .mosaic img, [data-track] .p-panel img").forEach(function (img) {
+        img.loading = "eager";
       });
     }
-    function request() {
-      if (!ticking) { ticking = true; requestAnimationFrame(update); }
-    }
-    window.addEventListener("scroll", request, { passive: true });
-    window.addEventListener("resize", request);
-    update();
   }
 
   /* --------------------------------------------------------------------- Years */
@@ -301,7 +255,6 @@
     initTheme();
     initMenu();
     initCursor();
-    initParallax();
     runSplash();
     // Entrance animations wait until the splash is gone.
     window.Seedform.onReady(initReveals);
