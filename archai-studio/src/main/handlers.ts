@@ -417,7 +417,7 @@ export function createHandlers(ctx: Context): Handlers {
       return { id, name, mode, description: 'Imported from ComfyUI', builtIn: false, bindings, ...describeWorkflow(wf, bindings) }
     },
     'images:models': () => comfy.models(),
-    'images:promptHelp': ({ description, preset, mode, family }) => images.promptHelp(description, preset, mode, family),
+    'images:promptHelp': ({ description, preset, mode, family, canvas }) => images.promptHelp(description, preset, mode, family, canvas),
     'images:pickInput': async () => {
       const win = parentWindow()
       const opts = { title: 'Choose a sketch, screenshot or image', properties: ['openFile' as const], filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg'] }] }

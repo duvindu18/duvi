@@ -102,7 +102,7 @@ export function SettingsPage() {
           <FluxCleanup />
           <label className="switch">
             <input type="checkbox" checked={settings.images.showFlux} onChange={(e) => void updateSettingsShowFlux(e.target.checked)} data-testid="show-flux" />
-            <span>Show Flux workflows in Visual Studio</span>
+            <span>Show Flux.1 workflows in Visual Studio (FLUX 3 Klein always shows)</span>
           </label>
         </Group>
         <Gpu settings={settings} />

@@ -89,8 +89,14 @@ export interface WorkflowInfo {
   prefer?: Partial<Record<ModelKey, string>>
   /** The template's own values at each binding (steps, guidance, model file names…). */
   defaults?: Partial<Record<BindingKey, unknown>>
-  family?: 'sdxl' | 'flux' | 'other'
+  family?: ImageFamily
+  /** Template-specific names for model pickers, e.g. { clip1: 'Text encoder (Qwen3-VL 4B)' }. */
+  labels?: Partial<Record<ModelKey, string>>
 }
+
+/** sdxl, Flux.1 ('flux'), FLUX 3 Image Klein ('flux3') or anything else. */
+export const IMAGE_FAMILIES = ['sdxl', 'flux', 'flux3', 'other'] as const
+export type ImageFamily = (typeof IMAGE_FAMILIES)[number]
 
 /** Reads the template's own values at its bindings, and whether it is a Flux workflow. */
 export function describeWorkflow(wf: ApiWorkflow, b: Bindings): Pick<WorkflowInfo, 'defaults' | 'family'> {
@@ -100,6 +106,10 @@ export function describeWorkflow(wf: ApiWorkflow, b: Bindings): Pick<WorkflowInf
     if (v !== undefined && !isLink(v)) defaults[k] = v
   }
   const classes = Object.values(wf).map((n) => n.class_type)
+  const flux3 =
+    Object.values(wf).some((n) => n.class_type === 'CLIPLoader' && n.inputs.type === 'flux3') ||
+    /flux-?3|klein/i.test(String(defaults.unet ?? ''))
+  if (flux3) return { defaults, family: 'flux3' }
   const flux =
     classes.includes('FluxGuidance') ||
     Object.values(wf).some((n) => n.class_type.startsWith('DualCLIPLoader') && n.inputs.type === 'flux') ||
@@ -255,6 +265,9 @@ export function detectBindings(wf: ApiWorkflow): Bindings {
   if (dual) {
     b.clip1 = { node: dual[0], input: 'clip_name1' }
     b.clip2 = { node: dual[0], input: 'clip_name2' }
+  } else {
+    const single = byClass(/^CLIPLoader$/)[0]
+    if (single) b.clip1 = { node: single[0], input: 'clip_name' }
   }
   const vae = byClass(/^VAELoader$/)[0]
   if (vae) b.vae = { node: vae[0], input: 'vae_name' }

@@ -23,9 +23,12 @@ export interface RemoveResult {
 
 const MODEL_EXT = /\.(safetensors|sft|gguf|ckpt|pt|pth|bin)$/i
 
-/** Which files in a ComfyUI models folder belong to Flux. */
+/** FLUX 3 Image Klein files (kept by "Remove Flux", which is for Flux.1). */
+const KLEIN = /flux-?3|klein|flux2-vae|qwen3.?vl/i
+
+/** Which files in a ComfyUI models folder belong to Flux.1. */
 export function fluxKind(folder: string, name: string): FluxFileKind | null {
-  if (!MODEL_EXT.test(name)) return null
+  if (!MODEL_EXT.test(name) || KLEIN.test(name)) return null
   const f = folder.toLowerCase()
   if (['checkpoints', 'diffusion_models', 'unet', 'loras', 'controlnet'].includes(f) && /flux/i.test(name)) return 'model'
   if (['text_encoders', 'clip'].includes(f) && /^(t5xxl|clip_l)/i.test(name)) return 'text-encoder'

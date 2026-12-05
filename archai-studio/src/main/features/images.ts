@@ -7,6 +7,8 @@ import { randomInt, randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, extname, join } from 'node:path'
 import helperPrompt from '../../../resources/prompts/image-helper.md?raw'
+import kleinPrompt from '../../../resources/prompts/image-helper-klein.md?raw'
+import kleinEditPrompt from '../../../resources/prompts/image-helper-klein-edit.md?raw'
 import {
   applyBindings,
   checkBindings,
@@ -20,6 +22,7 @@ import {
   type GenerateRequest,
   type ImageDone,
   type ImageError,
+  type ImageFamily,
   type ImageMode,
   type ImageProgress,
   type ModelKey,
@@ -34,6 +37,26 @@ import type { OllamaClient } from '../services/ollama'
 import { addPngText, pngSize } from '../services/png'
 
 export const IMAGE_HELPER_PROMPT = helperPrompt
+export const KLEIN_PROMPT = kleinPrompt
+export const KLEIN_EDIT_PROMPT = kleinEditPrompt
+
+/** Smallest whole-number ratio for a canvas, e.g. 1216x832 -> "19:13". */
+export function canvasRatio(w: number, h: number): string {
+  const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a)
+  const g = gcd(w, h) || 1
+  return `${w / g}:${h / g}`
+}
+
+/** Cleans a plain-text caption from the helper model (Klein replies are not JSON). */
+export function parseCaption(reply: string): string | null {
+  let t = reply.trim()
+  // Some models answer in the SDXL helper's JSON shape anyway.
+  if (t.startsWith('{')) t = parseHelperReply(t)?.positive ?? t
+  t = t.replace(/^```[a-z]*\s*|\s*```$/g, '').trim()
+  t = t.replace(/^(caption|instruction)\s*:\s*/i, '').trim()
+  if (/^".*"$/s.test(t)) t = t.slice(1, -1).trim()
+  return t.length >= 20 ? t.replace(/\s*\n+\s*/g, ' ') : null
+}
 
 /* Built-in templates from resources/workflows (bundled at build time). */
 const files = import.meta.glob('../../../resources/workflows/*.json', { eager: true, import: 'default' }) as Record<string, unknown>
@@ -42,9 +65,16 @@ export const BUILT_IN_WORKFLOWS: (WorkflowInfo & { json: ApiWorkflow })[] = Obje
   .filter(([p]) => p.endsWith('.meta.json'))
   .map(([p, meta]) => {
     const id = basename(p, '.meta.json')
-    const m = meta as { name: string; mode: ImageMode; description: string; bindings: Bindings; prefer?: Partial<Record<ModelKey, string>> }
+    const m = meta as {
+      name: string
+      mode: ImageMode
+      description: string
+      bindings: Bindings
+      prefer?: Partial<Record<ModelKey, string>>
+      labels?: Partial<Record<ModelKey, string>>
+    }
     const json = files[p.replace('.meta.json', '.json')] as ApiWorkflow
-    return { id, name: m.name, mode: m.mode, description: m.description, builtIn: true, bindings: m.bindings, prefer: m.prefer, ...describeWorkflow(json, m.bindings), json }
+    return { id, name: m.name, mode: m.mode, description: m.description, builtIn: true, bindings: m.bindings, prefer: m.prefer, labels: m.labels, ...describeWorkflow(json, m.bindings), json }
   })
   .sort((a, b) => a.id.localeCompare(b.id))
 
@@ -122,11 +152,30 @@ export class ImagesService {
     return this.workflows().find((w) => w.id === id) ?? null
   }
 
-  /** gpt-oss turns a short description into a full prompt + negative prompt. */
-  async promptHelp(description: string, preset: string | null, mode: ImageMode, family: 'sdxl' | 'flux' | 'other' = 'sdxl'): Promise<{ positive: string; negative: string }> {
+  /**
+   * gpt-oss turns a short description into a full prompt + negative prompt. For FLUX 3 Klein it acts as the model's
+   * prompt upsampler instead: one full scene caption (or edit instruction), and no negative prompt.
+   */
+  async promptHelp(
+    description: string,
+    preset: string | null,
+    mode: ImageMode,
+    family: ImageFamily = 'sdxl',
+    canvas?: { width: number; height: number }
+  ): Promise<{ positive: string; negative: string }> {
     const fallback = composePrompt(description, preset)
     const styleLine = preset ? `Style: ${preset.replace(/-/g, ' ')}.` : ''
     const model = this.d.helperModel()
+    const klein = family === 'flux3'
+    const edit = mode !== 'text'
+    let system = IMAGE_HELPER_PROMPT
+    let user = `Model: ${family === 'flux' ? 'Flux' : 'SDXL'}. Mode: ${mode}. ${styleLine}\nDescription: ${description.trim()}`
+    if (klein) {
+      system = edit ? KLEIN_EDIT_PROMPT : KLEIN_PROMPT
+      const canvasLine = !edit && canvas ? `TARGET CANVAS: ${canvasRatio(canvas.width, canvas.height)}\n` : ''
+      const what = mode === 'sketch' ? 'The reference image is a sketch, drawing or massing model. ' : edit ? 'The reference image is an earlier image to change. ' : ''
+      user = `${canvasLine}${what}${styleLine ? styleLine + '\n' : ''}${description.trim()}`
+    }
     await this.d.gpu.beforeChat(model)
     let text = ''
     for await (const c of this.d.ollama.chat({
@@ -134,11 +183,19 @@ export class ImagesService {
       numCtx: Math.min(this.d.numCtx(), 8192),
       think: model.startsWith('gpt-oss') ? 'low' : undefined,
       messages: [
-        { role: 'system', content: IMAGE_HELPER_PROMPT },
-        { role: 'user', content: `Model: ${family === 'flux' ? 'Flux' : 'SDXL'}. Mode: ${mode}. ${styleLine}\nDescription: ${description.trim()}` }
+        { role: 'system', content: system },
+        { role: 'user', content: user }
       ]
     })) {
       text += c.message?.content ?? ''
+    }
+    if (klein) {
+      const caption = parseCaption(text)
+      if (!caption) {
+        log.warn('Klein caption reply was empty; using the description as typed')
+        return { positive: fallback.positive, negative: '' }
+      }
+      return { positive: caption, negative: '' }
     }
     const parsed = parseHelperReply(text)
     if (!parsed) {

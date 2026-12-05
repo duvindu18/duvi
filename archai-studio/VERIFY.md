@@ -95,6 +95,29 @@ Files (from the official Flux.1 releases, which you download yourself):
    so keep "Take turns on the GPU" on in Settings.
 5. Switch back to an SDXL workflow. Its checkpoint choice should be unchanged.
 
+## FLUX 3 Image Klein (optional, free for Seedform's client work)
+1. Sign in at huggingface.co, open black-forest-labs/flux-3-image-klein-comfy, read the licence and click Agree.
+2. From its Files tab download these 3 files (about 10.5 GB) into your ComfyUI models folder:
+   - `diffusion_models/flux3-image-klein-nvfp4.safetensors` (5.3 GB; NVFP4 suits the RTX 5080) into models/diffusion_models
+   - `text_encoders/qwen3vl_4b_int8_convrot.safetensors` (4.9 GB) into models/text_encoders
+   - `vae/flux2-vae.safetensors` (0.3 GB) into models/vae
+   You don't need the 9.8 GB prompt upsampler: gpt-oss writes the caption instead.
+3. Restart ComfyUI (Settings, or close and reopen ArchAI Studio).
+4. Visual Studio → Text to image → workflow "FLUX 3 Klein text to image". Advanced shows the three files.
+5. Describe the image and Generate: the button reads "Writing the caption…" first, then renders. Open "Prompt sent to
+   ComfyUI" to read or edit the caption.
+6. From a sketch: mode Sketch → "FLUX 3 Klein sketch to render". Say what the drawing shows ("pencil perspective of a
+   two-storey house with a verandah") and the materials and light you want.
+7. If ComfyUI says the nvfp4 file can't load, use `flux3-image-klein-int8-convrot.safetensors` (5.8 GB) instead.
+8. Before sending Klein images to clients, look them over, and label them as AI-generated where the law requires.
+9. Settings → "Remove Flux" no longer lists Klein files.
+
+## RealVisXL (photoreal SDXL)
+1. Settings → Downloads → tick "RealVisXL V5.0" (6.94 GB) → Start.
+2. Visual Studio → Advanced: the checkpoint now reads RealVisXL_V5.0_fp16.safetensors for every SDXL workflow (unless you
+   chose another file there before).
+3. Render the same description and seed with SDXL base and RealVisXL, and compare materials and faces.
+
 ## Setup downloads (Setup.exe build)
 Best tried on a PC or Windows user account without Ollama and ComfyUI, or untick what you already have.
 1. In setup, step 3 **Download what you need**: Ollama and ComfyUI show as Installed if they're already running.

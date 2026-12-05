@@ -234,3 +234,41 @@ test('a stopped ComfyUI is explained, and chat still works', async () => {
   await expect(page.getByTestId('image-error')).toContainText("ComfyUI isn't running")
   await app.close()
 })
+
+test('FLUX 3 Klein: the prompt helper writes the caption before the render', async () => {
+  const comfy = await startFakeComfy({
+    unets: ['flux1-dev.safetensors', 'flux3-image-klein-base-nvfp4.safetensors', 'flux3-image-klein-int8-convrot.safetensors'],
+    clips: ['clip_l.safetensors', 'qwen3vl_4b_int8_convrot.safetensors'],
+    vaes: ['ae.safetensors', 'flux2-vae.safetensors']
+  })
+  const caption = 'Full-color outdoor architectural photograph of a two-storey house with a hipped clay tile roof.'
+  const ollama = await startFakeOllama({ replyFor: (_u, sys) => (sys.includes('FLUX 3 Image Klein') ? [caption] : ['{"prompt":"x","negative":"y"}']) })
+  const d = makeDirs()
+  const [app, page] = await open(d, ollama.url, comfy.url)
+  await page.getByTestId('project-name').fill('Galle Fort House')
+  await page.getByTestId('project-create').click()
+  await page.getByTestId('nav-visual').click()
+  await page.getByTestId('workflow-picker').selectOption('flux3-klein-text')
+  await expect(page.getByTestId('klein-hint')).toBeVisible()
+  await page.getByText('Advanced').click()
+  await expect(page.getByTestId('model-unet')).toHaveValue('flux3-image-klein-int8-convrot.safetensors')
+  await expect(page.getByTestId('model-clip1')).toHaveValue('qwen3vl_4b_int8_convrot.safetensors')
+  await expect(page.getByTestId('model-vae')).toHaveValue('flux2-vae.safetensors')
+  await expect(page.getByText('Text encoder (Qwen3-VL 4B)')).toBeVisible()
+  await expect(page.getByTestId('steps')).toHaveValue('16')
+  await expect(page.getByTestId('prompt-negative')).toHaveCount(0)
+
+  await page.getByTestId('image-description').fill('two-storey house in Galle Fort')
+  await page.getByTestId('image-generate').click()
+  await expect(page.getByTestId('latest').locator('img')).toBeVisible()
+  const sent = comfy.prompts[0]!.prompt
+  expect(sent['6']!.inputs.text).toBe(caption)
+  expect(sent['20']!.inputs.unet_name).toBe('flux3-image-klein-int8-convrot.safetensors')
+  expect(sent['21']!.inputs.type).toBe('flux3')
+  expect(sent['3']!.inputs.steps).toBe(16)
+  await expect(page.getByTestId('prompt-positive')).toHaveValue(caption)
+  const chat = JSON.parse(ollama.requests.filter((q) => q.path === '/api/chat').at(-1)!.body)
+  expect(chat.messages[1].content).toMatch(/^TARGET CANVAS: \d+:\d+\n/)
+  await app.close()
+  await Promise.all([comfy.close(), ollama.close()])
+})

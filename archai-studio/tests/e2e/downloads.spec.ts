@@ -13,6 +13,7 @@ test('setup downloads the chat model through Ollama and SDXL into your ComfyUI, 
     github: {},
     hf: {
       'stabilityai/stable-diffusion-xl-base-1.0': { 'sd_xl_base_1.0.safetensors': { bytes: sdxl } },
+      'SG161222/RealVisXL_V5.0': { 'RealVisXL_V5.0_fp16.safetensors': { bytes: Buffer.from('realvis') } },
       'xinsir/controlnet-canny-sdxl-1.0': { 'diffusion_pytorch_model.safetensors': { bytes: Buffer.from('controlnet') } },
       'lllyasviel/Annotators': { 'RealESRGAN_x4plus.pth': { bytes: Buffer.from('upscaler') } }
     }
@@ -52,7 +53,7 @@ test('setup downloads the chat model through Ollama and SDXL into your ComfyUI, 
   await page.getByTestId('dl-nomic-embed').locator('input').uncheck()
   await expect(page.getByTestId('dl-space')).toContainText('Needs about')
   await page.getByTestId('dl-start').click()
-  for (const id of ['gpt-oss-20b', 'sdxl-base', 'sdxl-canny', 'realesrgan']) {
+  for (const id of ['gpt-oss-20b', 'sdxl-base', 'realvisxl', 'sdxl-canny', 'realesrgan']) {
     await expect(page.getByTestId(`dl-${id}`)).toHaveAttribute('data-state', 'installed', { timeout: 20_000 })
   }
   await expect(page.getByTestId('toast')).toContainText('Everything you chose is installed')
@@ -61,6 +62,7 @@ test('setup downloads the chat model through Ollama and SDXL into your ComfyUI, 
   expect(createHash('sha256').update(readFileSync(saved)).digest('hex')).toBe(createHash('sha256').update(sdxl).digest('hex'))
   expect(existsSync(join(myComfy, 'models', 'controlnet', 'xinsir-controlnet-canny-sdxl-1.0.safetensors'))).toBe(true)
   expect(existsSync(join(myComfy, 'models', 'upscale_models', 'RealESRGAN_x4plus.pth'))).toBe(true)
+  expect(existsSync(join(myComfy, 'models', 'checkpoints', 'RealVisXL_V5.0_fp16.safetensors'))).toBe(true)
   expect(ollama.requests.some((r) => r.path === '/api/pull')).toBe(true)
   await app.close()
   await Promise.all([net.close(), ollama.close(), comfy.close()])

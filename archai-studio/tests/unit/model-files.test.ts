@@ -38,6 +38,10 @@ describe('Flux removal', () => {
   it('recognises Flux models, text encoders and VAE only', () => {
     expect(fluxKind('checkpoints', 'flux1-schnell-fp8.safetensors')).toBe('model')
     expect(fluxKind('unet', 'flux1-dev-Q8_0.gguf')).toBe('model')
+    // FLUX 3 Klein is kept: "Remove Flux" is for Flux.1.
+    expect(fluxKind('diffusion_models', 'flux3-image-klein-nvfp4.safetensors')).toBeNull()
+    expect(fluxKind('text_encoders', 'qwen3vl_4b_int8_convrot.safetensors')).toBeNull()
+    expect(fluxKind('vae', 'flux2-vae.safetensors')).toBeNull()
     expect(fluxKind('text_encoders', 't5xxl_fp16.safetensors')).toBe('text-encoder')
     expect(fluxKind('vae', 'ae.safetensors')).toBe('vae')
     expect(fluxKind('checkpoints', 'sd_xl_base_1.0.safetensors')).toBeNull()

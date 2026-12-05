@@ -1,5 +1,5 @@
 {
-  "4": { "class_type": "CheckpointLoaderSimple", "inputs": { "ckpt_name": "sd_xl_base_1.0.safetensors" } },
+  "4": { "class_type": "CheckpointLoaderSimple", "inputs": { "ckpt_name": "RealVisXL_V5.0_fp16.safetensors" } },
   "10": { "class_type": "LoadImage", "inputs": { "image": "input.png" } },
   "15": { "class_type": "ImageScaleToTotalPixels", "inputs": { "image": ["10", 0], "upscale_method": "lanczos", "megapixels": 1.0 } },
   "11": { "class_type": "Canny", "inputs": { "image": ["15", 0], "low_threshold": 0.3, "high_threshold": 0.7 } },

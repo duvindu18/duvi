@@ -12,8 +12,8 @@ import type { FoundModelFile, RemoveResult } from './models'
 import type { ScriptRun, ScriptView, SkillInfo, SkillPreview } from './skills'
 import type { DocProgress, DocumentInfo } from './documents'
 import { AreaRowSchema, ReportOptionsSchema, type AreaRow, type ReportOptions } from './exports'
-import { BINDING_KEYS, GenerateSchema } from './images'
-import type { Bindings, ComfyModels, GalleryImage, GenerateRequest, ImageDone, ImageError, ImageMode, ImageProgress, PickedInput, WorkflowInfo } from './images'
+import { BINDING_KEYS, GenerateSchema, IMAGE_FAMILIES } from './images'
+import type { Bindings, ComfyModels, GalleryImage, GenerateRequest, ImageDone, ImageError, ImageFamily, ImageMode, ImageProgress, PickedInput, WorkflowInfo } from './images'
 import { ScriptExplainSchema, ScriptFixSchema, ScriptGenerateSchema, ScriptSaveSchema } from './scripts'
 import type { SavedScript, ScriptExplain, ScriptFix, ScriptGenerate, ScriptSave } from './scripts'
 import type { Project } from './projects'
@@ -42,7 +42,7 @@ export type FileOpResult = { done: true; path: string } | { done: false }
 
 const Id = z.number().int().positive()
 const SkillName = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/)
-const ComponentIdSchema = z.enum(['ollama-app', 'gpt-oss-20b', 'nomic-embed', 'comfyui', 'sdxl-base', 'sdxl-canny', 'realesrgan', 'flux-schnell'])
+const ComponentIdSchema = z.enum(['ollama-app', 'gpt-oss-20b', 'nomic-embed', 'comfyui', 'sdxl-base', 'realvisxl', 'sdxl-canny', 'realesrgan', 'flux-schnell'])
 
 export const requestSchemas = {
   'app:info': z.undefined(),
@@ -89,7 +89,9 @@ export const requestSchemas = {
       description: z.string().trim().min(1, 'Describe the image first.').max(4000),
       preset: z.string().max(60).nullable(),
       mode: z.enum(['text', 'sketch', 'variation']),
-      family: z.enum(['sdxl', 'flux', 'other']).optional()
+      family: z.enum(IMAGE_FAMILIES).optional(),
+      /** Output shape for text to image, so the caption composes for the canvas. */
+      canvas: z.object({ width: z.number().int().min(64).max(8192), height: z.number().int().min(64).max(8192) }).strict().optional()
     })
     .strict(),
   'images:pickInput': z.undefined(),
@@ -165,7 +167,7 @@ export interface InvokeMap {
   'images:importWorkflow': { req: undefined; res: WorkflowImportPreview | null }
   'images:saveWorkflow': { req: { token: string; name: string; mode: ImageMode; bindings: Bindings }; res: WorkflowInfo }
   'images:models': { req: undefined; res: ComfyModels }
-  'images:promptHelp': { req: { description: string; preset: string | null; mode: ImageMode; family?: 'sdxl' | 'flux' | 'other' }; res: { positive: string; negative: string } }
+  'images:promptHelp': { req: { description: string; preset: string | null; mode: ImageMode; family?: ImageFamily; canvas?: { width: number; height: number } }; res: { positive: string; negative: string } }
   'images:pickInput': { req: undefined; res: PickedInput | null }
   'images:generate': { req: GenerateRequest; res: { jobId: string } }
   'images:cancel': { req: { jobId: string }; res: boolean }

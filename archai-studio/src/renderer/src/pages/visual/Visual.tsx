@@ -188,6 +188,9 @@ export function VisualPage() {
   const wf = modeWorkflows.find((w) => w.id === workflowId[mode]) ?? modeWorkflows[0]
   const needsInput = mode !== 'text'
   const isFlux = wf?.family === 'flux'
+  // FLUX 3 Klein needs a full scene caption, so the prompt helper always writes one first.
+  const isKlein = wf?.family === 'flux3'
+  const label = (k: ModelKey) => wf?.labels?.[k] ?? MODEL_LABEL[k]
   const num = (v: unknown, d: number) => (typeof v === 'number' ? v : d)
   const steps = stepsOverride ?? num(wf?.defaults?.steps, 30)
   const guidance = guidanceOverride ?? num(wf?.defaults?.guidance, 3.5)
@@ -219,7 +222,7 @@ export function VisualPage() {
     setHelping(true)
     setError(null)
     try {
-      setCustom(await call('images:promptHelp', { description, preset, mode, family: wf?.family }))
+      setCustom(await call('images:promptHelp', { description, preset, mode, family: wf?.family, ...(mode === 'text' && { canvas: { width: SIZES[size].width, height: SIZES[size].height } }) }))
     } catch (e) {
       setError(errorText(e))
     } finally {
@@ -240,11 +243,22 @@ export function VisualPage() {
     if (!wf || job || !activeProject) return
     setError(null)
     try {
+      let use = prompt
+      if (isKlein && custom === null) {
+        if (!description.trim()) return setError('Describe the image first.')
+        setHelping(true)
+        try {
+          use = await call('images:promptHelp', { description, preset, mode, family: 'flux3', ...(mode === 'text' && { canvas: { width: SIZES[size].width, height: SIZES[size].height } }) })
+        } finally {
+          setHelping(false)
+        }
+        setCustom(use)
+      }
       const r = await call('images:generate', {
         projectId,
         workflowId: wf.id,
-        positive: prompt.positive,
-        negative: prompt.negative,
+        positive: use.positive,
+        negative: wf.bindings.negative ? use.negative : '',
         seed: seedInvalid ? null : seed,
         steps,
         models: chosen,
@@ -297,7 +311,7 @@ export function VisualPage() {
         </label>
         {missing.length > 0 && (
           <p className="field__warn" data-testid="missing-models">
-            ComfyUI doesn't list {missing.map((k) => MODEL_LABEL[k].toLowerCase()).join(', ')} files for this workflow. Put the file
+            ComfyUI doesn't list {missing.map((k) => label(k).toLowerCase()).join(', ')} files for this workflow. Put the file
             {missing.length > 1 ? 's' : ''} in ComfyUI's {Array.from(new Set(missing.map((k) => MODEL_FOLDER[k]))).join(' and ')} folder, restart ComfyUI, then
             reopen Visual Studio.
           </p>
@@ -360,6 +374,12 @@ export function VisualPage() {
             {helping ? 'Writing the prompt…' : 'Improve with prompt helper'}
           </button>
         </div>
+        {isKlein && (
+          <p className="field__hint" data-testid="klein-hint">
+            FLUX 3 Klein works from a full scene caption, so the prompt helper writes one from your description before each new render. You can edit it
+            under "Prompt sent to ComfyUI".
+          </p>
+        )}
 
         <details className="promptbox" open={custom !== null}>
           <summary>Prompt sent to ComfyUI{custom ? ' (edited)' : ''}</summary>
@@ -367,11 +387,11 @@ export function VisualPage() {
             <span className="field__hint">Prompt</span>
             <textarea className="composer__input" rows={5} value={prompt.positive} onChange={(e) => setCustom({ ...prompt, positive: e.target.value })} data-testid="prompt-positive" />
           </label>
-          <label className="field">
+          {(!wf || wf.bindings.negative) && (<label className="field">
             <span className="field__hint">Negative prompt (things to avoid)</span>
             <textarea className="composer__input" rows={3} value={prompt.negative} onChange={(e) => setCustom({ ...prompt, negative: e.target.value })} data-testid="prompt-negative" />
             {isFlux && <span className="field__hint">Flux ignores the negative prompt. Describe what you want instead.</span>}
-          </label>
+          </label>)}
           {custom && (
             <button type="button" className="btn btn--quiet" onClick={() => setCustom(null)}>
               Go back to the automatic prompt
@@ -397,7 +417,7 @@ export function VisualPage() {
             <input type="range" min={0.3} max={1.2} step={0.05} value={strength} onChange={(e) => setStrength(Number(e.target.value))} />
           </label>
         )}
-        {mode === 'variation' && (
+        {mode === 'variation' && wf?.bindings.denoise && (
           <label className="field">
             <span className="field__label">How much to change: {denoise.toFixed(2)}</span>
             <input type="range" min={0.2} max={0.9} step={0.05} value={denoise} onChange={(e) => setDenoiseOverride(Number(e.target.value))} />
@@ -412,7 +432,7 @@ export function VisualPage() {
             const value = chosen[k] ?? ''
             return (
               <label className="field" key={k}>
-                <span className="field__hint">{MODEL_LABEL[k]}</span>
+                <span className="field__hint">{label(k)}</span>
                 <select className="input" value={value} onChange={(e) => setModel(k, e.target.value)} data-testid={`model-${k}`}>
                   {(list.length ? list : [value || 'No files found']).map((c) => (
                     <option key={c} value={c}>{c}</option>
@@ -421,10 +441,10 @@ export function VisualPage() {
               </label>
             )
           })}
-          {wf?.bindings.checkpoint && wf.family !== 'flux' && (
+          {wf?.bindings.checkpoint && wf.family !== 'flux' && !(models?.checkpoints ?? []).some((c) => /realvis/i.test(c)) && (
             <p className="field__hint" data-testid="checkpoint-tip">
-              For sharper, more photographic renders, try a photoreal SDXL checkpoint such as RealVisXL or JuggernautXL instead of SDXL base. Download it
-              yourself, check its licence allows client work, put it in ComfyUI's models/checkpoints folder, restart ComfyUI and pick it here.
+              For sharper, more photographic renders, add RealVisXL V5.0 in Settings → Downloads (6.94 GB, free for client work). Visual Studio picks it
+              over SDXL base once ComfyUI lists it.
             </p>
           )}
           {wf?.bindings.guidance && (
@@ -453,10 +473,10 @@ export function VisualPage() {
               type="button"
               className="btn btn--primary"
               onClick={() => void generate()}
-              disabled={!prompt.positive.trim() || !description.trim() || (needsInput && !input) || !wf}
+              disabled={helping || !prompt.positive.trim() || !description.trim() || (needsInput && !input) || !wf}
               data-testid="image-generate"
             >
-              Generate image
+              {helping && isKlein ? 'Writing the caption…' : 'Generate image'}
             </button>
           )}
         </div>

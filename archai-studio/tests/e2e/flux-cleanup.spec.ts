@@ -46,7 +46,9 @@ test('remove Flux from Settings: confirm, delete, and hide Flux workflows', asyn
 
   // Flux workflows are hidden now.
   await page.getByTestId('nav-visual').click()
-  await expect(page.getByTestId('workflow-picker').locator('option', { hasText: 'Flux' })).toHaveCount(0)
+  await expect(page.getByTestId('workflow-picker').locator('option', { hasText: 'Flux.1' })).toHaveCount(0)
+  // FLUX 3 Klein is a separate model and stays.
+  await expect(page.getByTestId('workflow-picker').locator('option', { hasText: 'FLUX 3 Klein' })).toHaveCount(1)
   await app.close()
   await comfy.close()
 })

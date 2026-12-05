@@ -137,3 +137,17 @@ The owner is an architect, not a developer: explain decisions in plain language.
   verified with the xlsx skill's recalc.py (0 errors). The project report goes to .docx via the docx library (A4, DXA
   table widths, CLEAR shading, styled Title/Heading1, bullet numbering) and to PDF through Chromium printToPDF of the
   same content as HTML, in a hidden window with scripts off (src/main/pdf-print.ts). Publisher line: Seedform.
+- FLUX 3 Image Klein (Dec 2026, owner chose "free ones"): FLUX Kommunity License v1.0 allows commercial use of OUTPUTS for
+  Qualifying Users (under US$5M gross annual revenue with affiliates), with output review before distribution and AI
+  disclosure where law requires. Weights are gated on HF (account + licence click), so they are NOT in the Downloads
+  catalogue: the owner downloads them by hand (no HF token handling in the app). Templates flux3-klein-text/-sketch/-variation:
+  UNETLoader + CLIPLoader type "flux3" (Qwen3-VL 4B) + VAELoader flux2-vae, EmptyFlux2LatentImage, KSampler euler/simple,
+  16 steps, cfg 1, ConditioningZeroOut negative; edits use VAEEncode + ReferenceLatent with the picture as the latent.
+  Family 'flux3' (describeWorkflow), single-CLIPLoader binding = clip1 with input clip_name, picker labels from meta `labels`.
+  Klein needs a full scene caption: gpt-oss is its prompt upsampler (resources/prompts/image-helper-klein*.md, adapted from
+  BFL's Apache-2.0 system_prompts.json, see resources/prompts/NOTICE.md), run automatically before each Klein render unless
+  you edited the prompt; text mode sends "TARGET CANVAS: W:H". This saves the 9.8 GB BFL upsampler. "Remove Flux" and
+  showFlux cover Flux.1 only (fluxKind skips flux3/klein/flux2-vae/qwen3vl).
+- RealVisXL V5.0 (SG161222/RealVisXL_V5.0, fp16, 6.94 GB, sha256 6a35a785…, CreativeML Open RAIL++-M, ungated) is in the
+  Downloads catalogue (recommended). The SDXL templates name it as their default file, so pickModel uses it when ComfyUI
+  lists it and falls back to SDXL base otherwise; a manual choice in Advanced still wins. Juggernaut XI is CC BY-NC-ND: not used.

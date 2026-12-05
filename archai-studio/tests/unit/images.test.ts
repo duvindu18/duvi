@@ -21,7 +21,7 @@ import {
 import { openDatabase } from '../../src/main/db/database'
 import { ImagesRepo } from '../../src/main/db/images-repo'
 import { ProjectsRepo } from '../../src/main/db/projects-repo'
-import { BUILT_IN_WORKFLOWS, ImagesService, parseHelperReply } from '../../src/main/features/images'
+import { BUILT_IN_WORKFLOWS, canvasRatio, ImagesService, parseCaption, parseHelperReply } from '../../src/main/features/images'
 import { setNetPolicy } from '../../src/main/net-guard'
 import { ComfyClient, explainComfyError } from '../../src/main/services/comfy'
 import { GpuCoordinator } from '../../src/main/services/gpu'
@@ -113,6 +113,56 @@ describe('Flux support', () => {
     expect(pickModel(['a', 'sd_xl_base_1.0.safetensors', 'flux1-dev.safetensors'], undefined, 'missing', '^(?!.*flux).*(xl|sdxl)')).toBe('sd_xl_base_1.0.safetensors')
     expect(pickModel([], undefined, 'ae.safetensors', undefined)).toBe('ae.safetensors')
     expect(pickModel(['a'], 'gone', undefined, '(')).toBe('a')
+  })
+})
+
+describe('FLUX 3 Image Klein', () => {
+  const wf = (id: string) => BUILT_IN_WORKFLOWS.find((w) => w.id === id)!
+
+  it('ships Klein for every mode, as its own family', () => {
+    expect(wf('flux3-klein-text').mode).toBe('text')
+    expect(wf('flux3-klein-sketch').mode).toBe('sketch')
+    expect(wf('flux3-klein-variation').mode).toBe('variation')
+    for (const id of ['flux3-klein-text', 'flux3-klein-sketch', 'flux3-klein-variation']) {
+      const w = wf(id)
+      expect(w.family).toBe('flux3')
+      expect(w.bindings.negative).toBeUndefined()
+      expect(w.defaults).toMatchObject({ steps: 16, unet: 'flux3-image-klein-nvfp4.safetensors', clip1: 'qwen3vl_4b_int8_convrot.safetensors', vae: 'flux2-vae.safetensors' })
+      expect(w.labels?.clip1).toMatch(/Qwen3-VL/)
+      expect(checkBindings(w.json, w.bindings, w.mode)).toEqual([])
+      expect(w.json['21']!.inputs.type).toBe('flux3')
+      expect(w.json['3']!.inputs.cfg).toBe(1)
+    }
+  })
+
+  it('edits feed the picture in as a reference latent', () => {
+    const j = wf('flux3-klein-sketch').json
+    expect(j['17']!.class_type).toBe('ReferenceLatent')
+    expect(j['17']!.inputs.latent).toEqual(['16', 0])
+    expect(j['3']!.inputs.positive).toEqual(['17', 0])
+  })
+
+  it('detects a single CLIPLoader and the Klein family in an imported workflow', () => {
+    const j = wf('flux3-klein-text').json
+    const b = detectBindings(j)
+    expect(b.clip1).toEqual({ node: '21', input: 'clip_name' })
+    expect(b.clip2).toBeUndefined()
+    expect(describeWorkflow(j, b).family).toBe('flux3')
+  })
+
+  it('prefers the distilled Klein files over the base ones', () => {
+    const p = wf('flux3-klein-text').prefer!
+    expect(pickModel(['flux3-image-klein-base-nvfp4.safetensors', 'flux3-image-klein-int8-convrot.safetensors'], undefined, 'gone', p.unet)).toBe('flux3-image-klein-int8-convrot.safetensors')
+    expect(pickModel(['t5xxl_fp8.safetensors', 'qwen3vl_4b_bf16.safetensors'], undefined, 'gone', p.clip1)).toBe('qwen3vl_4b_bf16.safetensors')
+  })
+
+  it('cleans captions from the helper model', () => {
+    expect(parseCaption('Caption: "Full-color outdoor architectural photograph of a house."')).toBe('Full-color outdoor architectural photograph of a house.')
+    expect(parseCaption('```\nFull-color photograph,\n\nof a verandah.\n```')).toBe('Full-color photograph, of a verandah.')
+    expect(parseCaption('{"prompt": "Full-color photograph of a courtyard house", "negative": "x"}')).toBe('Full-color photograph of a courtyard house')
+    expect(parseCaption('  ')).toBeNull()
+    expect(canvasRatio(1216, 832)).toBe('19:13')
+    expect(canvasRatio(1024, 1024)).toBe('1:1')
   })
 })
 
@@ -365,5 +415,19 @@ describe('image jobs against a fake ComfyUI', () => {
     const flux = JSON.parse(env.ollama.requests.filter((q) => q.path === '/api/chat').at(-1)!.body)
     expect(flux.messages[1].content).toContain('Model: Flux')
     expect(flux.messages[0].content).toContain('natural, descriptive sentences')
+  })
+
+  it('prompt helper acts as the Klein upsampler: one caption, no negative', async () => {
+    const env = await service()
+    const r = await env.svc.promptHelp('small villa near Galle', 'tropical-modern', 'text', 'flux3', { width: 1216, height: 832 })
+    expect(r).toEqual({ positive: 'tropical villa, laterite walls', negative: '' })
+    const body = JSON.parse(env.ollama.requests.filter((q) => q.path === '/api/chat').at(-1)!.body)
+    expect(body.messages[0].content).toContain('prompt upsampler for FLUX 3 Image Klein')
+    expect(body.messages[1].content).toMatch(/^TARGET CANVAS: 19:13\n/)
+    expect(body.messages[1].content).toContain('small villa near Galle')
+    await env.svc.promptHelp('pencil sketch of a two-storey house', null, 'sketch', 'flux3')
+    const edit = JSON.parse(env.ollama.requests.filter((q) => q.path === '/api/chat').at(-1)!.body)
+    expect(edit.messages[0].content).toContain('You cannot see the image yourself')
+    expect(edit.messages[1].content).toMatch(/^The reference image is a sketch/)
   })
 })

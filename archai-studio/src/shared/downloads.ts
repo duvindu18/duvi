@@ -4,7 +4,7 @@
  * source when you click Download, and every file is checked against them.
  */
 
-export type ComponentId = 'ollama-app' | 'gpt-oss-20b' | 'nomic-embed' | 'comfyui' | 'sdxl-base' | 'sdxl-canny' | 'realesrgan' | 'flux-schnell'
+export type ComponentId = 'ollama-app' | 'gpt-oss-20b' | 'nomic-embed' | 'comfyui' | 'sdxl-base' | 'realvisxl' | 'sdxl-canny' | 'realesrgan' | 'flux-schnell'
 
 export type Source =
   | { kind: 'github-asset'; repo: string; asset: string; checksumAsset?: string }
@@ -90,6 +90,19 @@ export const COMPONENTS: Component[] = [
     licence: 'CreativeML Open RAIL++-M',
     licenceUrl: 'https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/main/LICENSE.md',
     source: { kind: 'hf-file', repo: 'stabilityai/stable-diffusion-xl-base-1.0', file: 'sd_xl_base_1.0.safetensors', folder: 'checkpoints', saveAs: 'sd_xl_base_1.0.safetensors' },
+    program: false,
+    recommended: true,
+    requires: 'comfyui'
+  },
+  {
+    id: 'realvisxl',
+    name: 'RealVisXL V5.0 (photoreal SDXL)',
+    what: 'A photoreal version of SDXL: sharper materials, light and people. Used instead of SDXL base when present.',
+    group: 'images',
+    approxBytes: 6.94 * GB,
+    licence: 'CreativeML Open RAIL++-M',
+    licenceUrl: 'https://huggingface.co/SG161222/RealVisXL_V5.0',
+    source: { kind: 'hf-file', repo: 'SG161222/RealVisXL_V5.0', file: 'RealVisXL_V5.0_fp16.safetensors', folder: 'checkpoints', saveAs: 'RealVisXL_V5.0_fp16.safetensors' },
     program: false,
     recommended: true,
     requires: 'comfyui'
