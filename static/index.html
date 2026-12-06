@@ -19,7 +19,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,900;1,400&family=Inter:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,900;1,400&family=Inter:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap">
 <link rel="stylesheet" href="css/style.css">
 <script>
   /* Skip the splash for the rest of the session once seen (runs before paint). */
@@ -29,24 +29,17 @@
 </script>
 <script src="js/main.js" defer></script>
 <script src="js/home.js" defer></script>
-<noscript><style>#splash, #curtain { display: none !important; } [data-animate], .reveal .line > span, .plate .frame, .mosaic, .p-panel__media { opacity: 1 !important; transform: none !important; clip-path: none !important; }</style></noscript>
+<noscript><style>#splash, #curtain, .orbit { display: none !important; } [data-animate], .reveal .line > span, .p-panel__media { opacity: 1 !important; transform: none !important; filter: none !important; clip-path: none !important; } .statement__line { color: var(--heading) !important; } .badge { opacity: 1 !important; scale: 1 !important; }</style></noscript>
 </head>
 <body data-page="home">
 <a class="skip-link" href="#main">Skip to content</a>
 
-<div id="splash" role="status" aria-label="Loading Seedform">
-<div class="band" style="--i:0"><div class="marquee marquee--l" style="--dur:18s"><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span></div></div>
-<div class="band band--light" style="--i:1"><div class="marquee marquee--r" style="--dur:22s"><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span></div></div>
-<div class="band" style="--i:2"><div class="marquee marquee--l" style="--dur:26s"><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span><span><span class="sf-logo sf-logo--oneline" aria-hidden="true"><span class="sf-logo__light">s<span class="sf-logo__tail">eed</span></span><span class="sf-logo__bold">f<span class="sf-logo__tail">orm</span></span><span class="sf-logo__seed">.</span></span></span></div></div>
-  <div class="splash-foot">
-    <div><p class="label">Loading</p><p class="label">3D visualization studio, Sri Lanka</p></div>
-    <div class="counter" aria-hidden="true"><span class="digit"><span class="strip"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span><span class="digit"><span class="strip"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span><span class="digit"><span class="strip"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span><i class="counter-seed"></i></div>
+<div id="splash" class="splash--clear" role="status" aria-label="Loading Seedform">
+  <div class="loader">
+    <svg class="loader__ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="loader__track" cx="50" cy="50" r="49"/><circle class="loader__arc" cx="50" cy="50" r="49" pathLength="100"/></svg>
+    <p class="loader__num" aria-hidden="true"><span data-count>0</span>%</p>
+    <p class="label">Loading</p>
   </div>
-  <div class="splash-resolved">
-    <span class="sf-logo sf-logo--stacked" role="img" aria-label="Seedform"><span class="sf-logo__light">seed</span><span class="sf-logo__row"><span class="sf-logo__bold">form</span><span class="sf-logo__seed">.</span></span></span>
-    <p class="label">We give your idea form.<br>Sri Lanka</p>
-  </div>
-  <div class="splash-meta"><span class="label">Seedform</span><span class="label">3D Visualization</span></div>
 </div>
 <div id="curtain" aria-hidden="true"></div>
 
@@ -84,165 +77,165 @@
 </div>
 <main id="main" class="page">
 
-<section class="home" aria-label="Selected work">
-  <div class="track" data-track>
+<section class="hero" data-hero aria-labelledby="hero-title">
+  <div class="orbit" data-orbit aria-hidden="true"><span class="orbit__card" data-ring="0" data-a="18" data-tilt="-14" style="--i:0;--s:1"><img src="images/800/monolith-2.jpg" width="800" height="1000" alt="" loading="eager" decoding="async"></span><span class="orbit__card" data-ring="0" data-a="63" data-tilt="9" style="--i:1;--s:0.9"><img src="images/800/timber-2.jpg" width="800" height="534" alt="" loading="eager" decoding="async"></span><span class="orbit__card" data-ring="0" data-a="108" data-tilt="-6" style="--i:2;--s:1.1"><img src="images/800/clay-2.jpg" width="800" height="534" alt="" loading="eager" decoding="async"></span><span class="orbit__card" data-ring="0" data-a="153" data-tilt="16" style="--i:3;--s:0.95"><img src="images/800/basalt-2.jpg" width="800" height="1000" alt="" loading="eager" decoding="async"></span><span class="orbit__card" data-ring="0" data-a="198" data-tilt="-11" style="--i:4;--s:1"><img src="images/800/chapel-2.jpg" width="800" height="534" alt="" loading="eager" decoding="async"></span><span class="orbit__card" data-ring="0" data-a="243" data-tilt="7" style="--i:5;--s:1.1"><img src="images/800/courtyard-2.jpg" width="800" height="534" alt="" loading="eager" decoding="async"></span><span class="orbit__card" data-ring="0" data-a="288" data-tilt="-18" style="--i:6;--s:0.9"><img src="images/800/monolith-3.jpg" width="800" height="534" alt="" loading="eager" decoding="async"></span><span class="orbit__card" data-ring="0" data-a="333" data-tilt="12" style="--i:7;--s:1.05"><img src="images/800/timber-3.jpg" width="800" height="1000" alt="" loading="eager" decoding="async"></span><span class="orbit__card" data-ring="1" data-a="0" data-tilt="10" style="--i:8;--s:1.1"><img src="images/800/clay-3.jpg" width="800" height="1000" alt="" loading="eager" decoding="async"></span><span class="orbit__card" data-ring="1" data-a="30" data-tilt="-16" style="--i:9;--s:1"><img src="images/800/basalt-3.jpg" width="800" height="534" alt="" loading="eager" decoding="async"></span><span class="orbit__card" data-ring="1" data-a="60" data-tilt="6" style="--i:10;--s:1.2"><img src="images/800/chapel-3.jpg" width="800" height="1000" alt="" loading="eager" decoding="async"></span><span class="orbit__card" data-ring="1" data-a="90" data-tilt="-9" style="--i:11;--s:0.95"><img src="images/800/courtyard-3.jpg" width="800" height="1000" alt="" loading="eager" decoding="async"></span><span class="orbit__card" data-ring="1" data-a="120" data-tilt="18" style="--i:12;--s:1.1"><img src="images/800/monolith-1.jpg" width="800" height="1000" alt="" loading="eager" decoding="async"></span><span class="orbit__card" data-ring="1" data-a="150" data-tilt="-5" style="--i:13;--s:1.25"><img src="images/800/timber-1.jpg" width="800" height="1000" alt="" loading="eager" decoding="async"></span><span class="orbit__card" data-ring="1" data-a="180" data-tilt="13" style="--i:14;--s:1"><img src="images/800/clay-1.jpg" width="800" height="1000" alt="" loading="eager" decoding="async"></span><span class="orbit__card" data-ring="1" data-a="210" data-tilt="-20" style="--i:15;--s:1.15"><img src="images/800/basalt-1.jpg" width="800" height="1000" alt="" loading="eager" decoding="async"></span><span class="orbit__card" data-ring="1" data-a="240" data-tilt="8" style="--i:16;--s:0.95"><img src="images/800/chapel-1.jpg" width="800" height="1000" alt="" loading="eager" decoding="async"></span><span class="orbit__card" data-ring="1" data-a="270" data-tilt="-12" style="--i:17;--s:1.2"><img src="images/800/courtyard-1.jpg" width="800" height="1000" alt="" loading="eager" decoding="async"></span><span class="orbit__card" data-ring="1" data-a="300" data-tilt="15" style="--i:18;--s:1.05"><img src="images/800/monolith-2.jpg" width="800" height="1000" alt="" loading="eager" decoding="async"></span><span class="orbit__card" data-ring="1" data-a="330" data-tilt="-7" style="--i:19;--s:1.1"><img src="images/800/timber-2.jpg" width="800" height="534" alt="" loading="eager" decoding="async"></span></div>
+  <div class="hero__copy">
+    <p class="label" data-animate style="--d:.5s">3D visualization studio, Sri Lanka</p>
+    <h1 class="display hero__title" id="hero-title"><span class="reveal" data-reveal style="--d:0.15s"><span class="line"><span style="--i:0">See it</span></span> <span class="line"><span style="--i:1"><em>before</em></span></span> <span class="line"><span style="--i:2">you build it<span class="seed-stop">.</span></span></span></span></h1>
+    <p class="hero__lead" data-animate style="--d:.7s">Stills, film and interactive tours for local and international projects, from small houses to large infrastructure.</p>
+    <div class="hero__actions" data-animate style="--d:.85s"><a class="btn-dark" href="contact.html"><span class="btn-roll"><span data-label="Start a project">Start a project</span></span><i class="btn-arrow" aria-hidden="true">→</i></a><a class="label label--ink hairline-link hero__more" href="#work">View the work</a></div>
+  </div>
+</section>
 
-    <div class="panel intro" data-snap>
-      <p class="label" data-animate="fade" style="--d:.6s">3D visualization studio, Sri Lanka</p>
-      <h1 class="display"><span class="reveal" data-reveal style="--d:0.15s"><span class="line"><span style="--i:0">See it</span></span> <span class="line"><span style="--i:1"><em>before</em></span></span> <span class="line"><span style="--i:2">you build it<span class="seed-stop">.</span></span></span></span></h1>
-      <div class="intro__facts" data-animate style="--d:.7s">
-        <div class="intro__lead">
-          <p>Seedform is an independent 3D visualization studio based in Sri Lanka. Since 2020 we have handled local and international projects, from small houses to large infrastructure.</p>
-          <a class="btn-dark" href="contact.html"><span class="btn-roll"><span data-label="Start a project">Start a project</span></span><i class="btn-arrow" aria-hidden="true">→</i></a>
+<section class="statement" data-statement aria-labelledby="statement-title">
+  <div class="statement__stick">
+    <p class="label">How we work</p>
+    <h2 class="display statement__lines" id="statement-title"><span class="statement__line" data-line>Drawings <span class="badge" aria-hidden="true"><img src="images/800/monolith-2.jpg" width="800" height="1000" alt="" loading="lazy" decoding="async"></span> first</span><span class="statement__line" data-line>Light <span class="badge" aria-hidden="true"><img src="images/800/chapel-1.jpg" width="800" height="1000" alt="" loading="lazy" decoding="async"></span> before detail</span><span class="statement__line" data-line>Materials <span class="badge" aria-hidden="true"><img src="images/800/clay-1.jpg" width="800" height="1000" alt="" loading="lazy" decoding="async"></span> as built</span></h2>
+  </div>
+</section>
+
+<section class="works" id="work" data-works aria-label="Selected work">
+  <div class="works__stick">
+    <div class="works__track" data-works-track>
+      <div class="panel chapter" data-snap>
+        <div class="chapter__run"><p class="sr-only">Selected work / 2020 – <span data-now-year>2026</span> / Local &amp; international / Small houses to large infrastructure /</p><div class="marquee marquee--l" style="--dur:40s" aria-hidden="true"><span class="label">Selected work / 2020 – <span data-now-year>2026</span> / Local &amp; international / Small houses to large infrastructure / Selected work / 2020 – <span data-now-year>2026</span> / Local &amp; international / Small houses to large infrastructure / Selected work / 2020 – <span data-now-year>2026</span> / Local &amp; international / Small houses to large infrastructure / </span><span class="label">Selected work / 2020 – <span data-now-year>2026</span> / Local &amp; international / Small houses to large infrastructure / Selected work / 2020 – <span data-now-year>2026</span> / Local &amp; international / Small houses to large infrastructure / Selected work / 2020 – <span data-now-year>2026</span> / Local &amp; international / Small houses to large infrastructure / </span></div></div>
+        <div class="chapter__body">
+          <h2 class="chapter__big">Works.</h2>
+          <div class="chapter__row">
+            <p class="chapter__num">/<span data-now-yy>26</span></p>
+            <p>A selection from <span data-years-since="2020" data-words>six</span> years of work.</p>
+          </div>
         </div>
-        <dl>
-          <dt class="label">Founded</dt><dd>2020</dd>
-          <dt class="label">Based</dt><dd>Sri Lanka</dd>
-          <dt class="label">Experience</dt><dd><span data-years-since="2020">6</span> years</dd>
-          <dt class="label">Services</dt><dd>Stills, film, interactive tours</dd>
-        </dl>
+        <div class="chapter__foot"><span class="label">6 projects</span></div>
+      </div>
+      <div class="panels" data-panels>
+        <a class="p-panel is-active" href="projects/the-monolithic-void.html" data-snap data-cursor="View project">
+          <div class="p-panel__media" aria-hidden="true"><div class="frame"><img src="images/monolith-1.jpg" srcset="images/800/monolith-1.jpg 800w, images/monolith-1.jpg 1600w" sizes="75vh" width="1600" height="2000" alt="" loading="lazy" decoding="async"></div></div>
+          <div class="p-panel__body">
+            <div class="p-panel__num"><strong>01</strong><small>’24</small></div>
+            <div class="p-panel__meta"><b>Sintra / Portugal</b><br>Private Residence<br>2024</div>
+            <h3 class="p-panel__title">The Monolithic Void</h3>
+            <div class="p-panel__foot">
+              <span class="p-panel__status">Delivered</span>
+              <span class="p-panel__cta">See project <i>→</i></span>
+            </div>
+          </div>
+        </a>
+        <a class="p-panel" href="projects/timber-pavilion.html" data-snap data-cursor="View project">
+          <div class="p-panel__media" aria-hidden="true"><div class="frame"><img src="images/timber-1.jpg" srcset="images/800/timber-1.jpg 800w, images/timber-1.jpg 1600w" sizes="75vh" width="1600" height="2000" alt="" loading="lazy" decoding="async"></div></div>
+          <div class="p-panel__body">
+            <div class="p-panel__num"><strong>02</strong><small>’23</small></div>
+            <div class="p-panel__meta"><b>Vejle / Denmark</b><br>Cultural Pavilion<br>2023</div>
+            <h3 class="p-panel__title">Timber Pavilion</h3>
+            <div class="p-panel__foot">
+              <span class="p-panel__status">Delivered</span>
+              <span class="p-panel__cta">See project <i>→</i></span>
+            </div>
+          </div>
+        </a>
+        <a class="p-panel" href="projects/house-of-clay.html" data-snap data-cursor="View project">
+          <div class="p-panel__media" aria-hidden="true"><div class="frame"><img src="images/clay-1.jpg" srcset="images/800/clay-1.jpg 800w, images/clay-1.jpg 1600w" sizes="75vh" width="1600" height="2000" alt="" loading="lazy" decoding="async"></div></div>
+          <div class="p-panel__body">
+            <div class="p-panel__num"><strong>03</strong><small>’22</small></div>
+            <div class="p-panel__meta"><b>Évora / Portugal</b><br>Rural Retreat<br>2022</div>
+            <h3 class="p-panel__title">House of Clay</h3>
+            <div class="p-panel__foot">
+              <span class="p-panel__status">Delivered</span>
+              <span class="p-panel__cta">See project <i>→</i></span>
+            </div>
+          </div>
+        </a>
+        <a class="p-panel" href="projects/basalt-archive.html" data-snap data-cursor="View project">
+          <div class="p-panel__media" aria-hidden="true"><div class="frame"><img src="images/basalt-1.jpg" srcset="images/800/basalt-1.jpg 800w, images/basalt-1.jpg 1600w" sizes="75vh" width="1600" height="2000" alt="" loading="lazy" decoding="async"></div></div>
+          <div class="p-panel__body">
+            <div class="p-panel__num"><strong>04</strong><small>’25</small></div>
+            <div class="p-panel__meta"><b>Reykjavík / Iceland</b><br>Library &amp; Archive<br>2025</div>
+            <h3 class="p-panel__title">Basalt Archive</h3>
+            <div class="p-panel__foot">
+              <span class="p-panel__status">In production</span>
+              <span class="p-panel__cta">See project <i>→</i></span>
+            </div>
+          </div>
+        </a>
+        <a class="p-panel" href="projects/chapel-of-still-light.html" data-snap data-cursor="View project">
+          <div class="p-panel__media" aria-hidden="true"><div class="frame"><img src="images/chapel-1.jpg" srcset="images/800/chapel-1.jpg 800w, images/chapel-1.jpg 1600w" sizes="75vh" width="1600" height="2000" alt="" loading="lazy" decoding="async"></div></div>
+          <div class="p-panel__body">
+            <div class="p-panel__num"><strong>05</strong><small>’21</small></div>
+            <div class="p-panel__meta"><b>Ticino / Switzerland</b><br>Sacred Space<br>2021</div>
+            <h3 class="p-panel__title">Chapel of Still Light</h3>
+            <div class="p-panel__foot">
+              <span class="p-panel__status">Delivered</span>
+              <span class="p-panel__cta">See project <i>→</i></span>
+            </div>
+          </div>
+        </a>
+        <a class="p-panel" href="projects/courtyard-houses.html" data-snap data-cursor="View project">
+          <div class="p-panel__media" aria-hidden="true"><div class="frame"><img src="images/courtyard-1.jpg" srcset="images/800/courtyard-1.jpg 800w, images/courtyard-1.jpg 1600w" sizes="75vh" width="1600" height="2000" alt="" loading="lazy" decoding="async"></div></div>
+          <div class="p-panel__body">
+            <div class="p-panel__num"><strong>06</strong><small>’20</small></div>
+            <div class="p-panel__meta"><b>Palma / Spain</b><br>Housing<br>2020</div>
+            <h3 class="p-panel__title">Courtyard Houses</h3>
+            <div class="p-panel__foot">
+              <span class="p-panel__status">Delivered</span>
+              <span class="p-panel__cta">See project <i>→</i></span>
+            </div>
+          </div>
+        </a>
+      </div>
+      <div class="panel end" data-snap>
+        <p class="label">Continue</p>
+        <a class="serif" href="archive.html" data-cursor="Open index">The full<br><em>index</em><span class="arrow">→</span></a>
+        <p class="tiny">Every commission since 2020, local and international, built or still on paper.</p>
       </div>
     </div>
-
-    <div class="panel mosaic" data-snap data-mosaic>
-      <div class="mosaic__grid"><div class="mosaic__col" data-col="0"><a href="projects/timber-pavilion.html" data-cursor="Timber Pavilion"><div class="frame frame--hover"><img src="images/timber-2.jpg" srcset="images/800/timber-2.jpg 800w, images/timber-2.jpg 2000w" sizes="(min-width: 1024px) 40vw, 75vw" width="2000" height="1334" alt="Timber Pavilion: Reading room toward the fjord" fetchpriority="high" decoding="async"></div></a><a href="projects/basalt-archive.html" data-cursor="Basalt Archive"><div class="frame frame--hover"><img src="images/basalt-3.jpg" srcset="images/800/basalt-3.jpg 800w, images/basalt-3.jpg 2000w" sizes="(min-width: 1024px) 40vw, 75vw" width="2000" height="1334" alt="Basalt Archive: Site study, Faxaflói bay" fetchpriority="high" decoding="async"></div></a><a href="projects/the-monolithic-void.html" data-cursor="The Monolithic Void"><div class="frame frame--hover"><img src="images/monolith-3.jpg" srcset="images/800/monolith-3.jpg 800w, images/monolith-3.jpg 2000w" sizes="(min-width: 1024px) 40vw, 75vw" width="2000" height="1334" alt="The Monolithic Void: The house from the lower terrace" fetchpriority="high" decoding="async"></div></a></div><div class="mosaic__col" data-col="1"><a href="projects/house-of-clay.html" data-cursor="House of Clay"><div class="frame frame--hover"><img src="images/clay-3.jpg" srcset="images/800/clay-3.jpg 800w, images/clay-3.jpg 1600w" sizes="(min-width: 1024px) 40vw, 75vw" width="1600" height="2000" alt="House of Clay: Courtyard passage" fetchpriority="high" decoding="async"></div></a><a href="projects/chapel-of-still-light.html" data-cursor="Chapel of Still Light"><div class="frame frame--hover"><img src="images/chapel-3.jpg" srcset="images/800/chapel-3.jpg 800w, images/chapel-3.jpg 1600w" sizes="(min-width: 1024px) 40vw, 75vw" width="1600" height="2000" alt="Chapel of Still Light: Nave at dusk" fetchpriority="high" decoding="async"></div></a><a href="projects/courtyard-houses.html" data-cursor="Courtyard Houses"><div class="frame frame--hover"><img src="images/courtyard-2.jpg" srcset="images/800/courtyard-2.jpg 800w, images/courtyard-2.jpg 2000w" sizes="(min-width: 1024px) 40vw, 75vw" width="2000" height="1334" alt="Courtyard Houses: Lane elevation" fetchpriority="high" decoding="async"></div></a></div><div class="mosaic__col" data-col="2"><a href="projects/the-monolithic-void.html" data-cursor="The Monolithic Void"><div class="frame frame--hover"><img src="images/monolith-2.jpg" srcset="images/800/monolith-2.jpg 800w, images/monolith-2.jpg 1600w" sizes="(min-width: 1024px) 40vw, 75vw" width="1600" height="2000" alt="The Monolithic Void: Stair void, late afternoon" fetchpriority="high" decoding="async"></div></a><a href="projects/courtyard-houses.html" data-cursor="Courtyard Houses"><div class="frame frame--hover"><img src="images/courtyard-3.jpg" srcset="images/800/courtyard-3.jpg 800w, images/courtyard-3.jpg 1600w" sizes="(min-width: 1024px) 40vw, 75vw" width="1600" height="2000" alt="Courtyard Houses: Covered passage between houses" fetchpriority="high" decoding="async"></div></a><a href="projects/basalt-archive.html" data-cursor="Basalt Archive"><div class="frame frame--hover"><img src="images/basalt-2.jpg" srcset="images/800/basalt-2.jpg 800w, images/basalt-2.jpg 1600w" sizes="(min-width: 1024px) 40vw, 75vw" width="1600" height="2000" alt="Basalt Archive: Stack corridor" fetchpriority="high" decoding="async"></div></a></div></div>
-    </div>
-
-    <div class="panel chapter" data-snap>
-      <div class="chapter__run"><p class="sr-only">Selected work / 2020 – <span data-now-year>2026</span> / Local &amp; international / Small houses to large infrastructure /</p><div class="marquee marquee--l" style="--dur:40s" aria-hidden="true"><span class="label">Selected work / 2020 – <span data-now-year>2026</span> / Local &amp; international / Small houses to large infrastructure / Selected work / 2020 – <span data-now-year>2026</span> / Local &amp; international / Small houses to large infrastructure / Selected work / 2020 – <span data-now-year>2026</span> / Local &amp; international / Small houses to large infrastructure / </span><span class="label">Selected work / 2020 – <span data-now-year>2026</span> / Local &amp; international / Small houses to large infrastructure / Selected work / 2020 – <span data-now-year>2026</span> / Local &amp; international / Small houses to large infrastructure / Selected work / 2020 – <span data-now-year>2026</span> / Local &amp; international / Small houses to large infrastructure / </span></div></div>
-      <div class="chapter__body">
-        <h2 class="chapter__big">Works.</h2>
-        <div class="chapter__row">
-          <p class="chapter__num">/<span data-now-yy>26</span></p>
-          <p>A selection from <span data-years-since="2020" data-words>six</span> years of work.</p>
-        </div>
+    <div class="track-foot">
+      <span class="label">Keep scrolling</span>
+      <div class="progress"><i data-progress></i></div>
+      <div class="track-foot__btns">
+        <button class="round-btn" type="button" aria-label="Previous project" data-prev>←</button>
+        <button class="round-btn" type="button" aria-label="Next project" data-next>→</button>
       </div>
-      <div class="chapter__foot"><span class="label">6 projects</span></div>
-    </div>
-
-    <div class="panels" data-panels>
-      <a class="p-panel is-active" href="projects/the-monolithic-void.html" data-snap data-cursor="View project">
-        <div class="p-panel__media" aria-hidden="true"><div class="frame"><img src="images/monolith-1.jpg" srcset="images/800/monolith-1.jpg 800w, images/monolith-1.jpg 1600w" sizes="75vh" width="1600" height="2000" alt="" loading="lazy" decoding="async"></div></div>
-        <div class="p-panel__body">
-          <div class="p-panel__num"><strong>01</strong><small>’24</small></div>
-          <div class="p-panel__meta"><b>Sintra / Portugal</b><br>Private Residence<br>2024</div>
-          <h3 class="p-panel__title">The Monolithic Void</h3>
-          <div class="p-panel__foot">
-            <span class="p-panel__status">Delivered</span>
-            <span class="p-panel__cta">See project <i>→</i></span>
-          </div>
-        </div>
-      </a>
-      <a class="p-panel" href="projects/timber-pavilion.html" data-snap data-cursor="View project">
-        <div class="p-panel__media" aria-hidden="true"><div class="frame"><img src="images/timber-1.jpg" srcset="images/800/timber-1.jpg 800w, images/timber-1.jpg 1600w" sizes="75vh" width="1600" height="2000" alt="" loading="lazy" decoding="async"></div></div>
-        <div class="p-panel__body">
-          <div class="p-panel__num"><strong>02</strong><small>’23</small></div>
-          <div class="p-panel__meta"><b>Vejle / Denmark</b><br>Cultural Pavilion<br>2023</div>
-          <h3 class="p-panel__title">Timber Pavilion</h3>
-          <div class="p-panel__foot">
-            <span class="p-panel__status">Delivered</span>
-            <span class="p-panel__cta">See project <i>→</i></span>
-          </div>
-        </div>
-      </a>
-      <a class="p-panel" href="projects/house-of-clay.html" data-snap data-cursor="View project">
-        <div class="p-panel__media" aria-hidden="true"><div class="frame"><img src="images/clay-1.jpg" srcset="images/800/clay-1.jpg 800w, images/clay-1.jpg 1600w" sizes="75vh" width="1600" height="2000" alt="" loading="lazy" decoding="async"></div></div>
-        <div class="p-panel__body">
-          <div class="p-panel__num"><strong>03</strong><small>’22</small></div>
-          <div class="p-panel__meta"><b>Évora / Portugal</b><br>Rural Retreat<br>2022</div>
-          <h3 class="p-panel__title">House of Clay</h3>
-          <div class="p-panel__foot">
-            <span class="p-panel__status">Delivered</span>
-            <span class="p-panel__cta">See project <i>→</i></span>
-          </div>
-        </div>
-      </a>
-      <a class="p-panel" href="projects/basalt-archive.html" data-snap data-cursor="View project">
-        <div class="p-panel__media" aria-hidden="true"><div class="frame"><img src="images/basalt-1.jpg" srcset="images/800/basalt-1.jpg 800w, images/basalt-1.jpg 1600w" sizes="75vh" width="1600" height="2000" alt="" loading="lazy" decoding="async"></div></div>
-        <div class="p-panel__body">
-          <div class="p-panel__num"><strong>04</strong><small>’25</small></div>
-          <div class="p-panel__meta"><b>Reykjavík / Iceland</b><br>Library &amp; Archive<br>2025</div>
-          <h3 class="p-panel__title">Basalt Archive</h3>
-          <div class="p-panel__foot">
-            <span class="p-panel__status">In production</span>
-            <span class="p-panel__cta">See project <i>→</i></span>
-          </div>
-        </div>
-      </a>
-      <a class="p-panel" href="projects/chapel-of-still-light.html" data-snap data-cursor="View project">
-        <div class="p-panel__media" aria-hidden="true"><div class="frame"><img src="images/chapel-1.jpg" srcset="images/800/chapel-1.jpg 800w, images/chapel-1.jpg 1600w" sizes="75vh" width="1600" height="2000" alt="" loading="lazy" decoding="async"></div></div>
-        <div class="p-panel__body">
-          <div class="p-panel__num"><strong>05</strong><small>’21</small></div>
-          <div class="p-panel__meta"><b>Ticino / Switzerland</b><br>Sacred Space<br>2021</div>
-          <h3 class="p-panel__title">Chapel of Still Light</h3>
-          <div class="p-panel__foot">
-            <span class="p-panel__status">Delivered</span>
-            <span class="p-panel__cta">See project <i>→</i></span>
-          </div>
-        </div>
-      </a>
-      <a class="p-panel" href="projects/courtyard-houses.html" data-snap data-cursor="View project">
-        <div class="p-panel__media" aria-hidden="true"><div class="frame"><img src="images/courtyard-1.jpg" srcset="images/800/courtyard-1.jpg 800w, images/courtyard-1.jpg 1600w" sizes="75vh" width="1600" height="2000" alt="" loading="lazy" decoding="async"></div></div>
-        <div class="p-panel__body">
-          <div class="p-panel__num"><strong>06</strong><small>’20</small></div>
-          <div class="p-panel__meta"><b>Palma / Spain</b><br>Housing<br>2020</div>
-          <h3 class="p-panel__title">Courtyard Houses</h3>
-          <div class="p-panel__foot">
-            <span class="p-panel__status">Delivered</span>
-            <span class="p-panel__cta">See project <i>→</i></span>
-          </div>
-        </div>
-      </a>
-    </div>
-
-    <div class="cards">
-      <a class="card" href="projects/the-monolithic-void.html">
-        <div class="frame" style="aspect-ratio:4/5"><img src="images/monolith-1.jpg" srcset="images/800/monolith-1.jpg 800w, images/monolith-1.jpg 1600w" sizes="(min-width: 640px) 50vw, 100vw" width="1600" height="2000" alt="The Monolithic Void" loading="lazy" decoding="async"></div>
-        <div class="card__head"><h3 class="serif">The Monolithic Void</h3><span class="label">2024</span></div>
-        <p class="label">Private Residence, Sintra, Portugal</p>
-      </a>
-      <a class="card" href="projects/timber-pavilion.html">
-        <div class="frame" style="aspect-ratio:4/5"><img src="images/timber-1.jpg" srcset="images/800/timber-1.jpg 800w, images/timber-1.jpg 1600w" sizes="(min-width: 640px) 50vw, 100vw" width="1600" height="2000" alt="Timber Pavilion" loading="lazy" decoding="async"></div>
-        <div class="card__head"><h3 class="serif">Timber Pavilion</h3><span class="label">2023</span></div>
-        <p class="label">Cultural Pavilion, Vejle, Denmark</p>
-      </a>
-      <a class="card" href="projects/house-of-clay.html">
-        <div class="frame" style="aspect-ratio:4/5"><img src="images/clay-1.jpg" srcset="images/800/clay-1.jpg 800w, images/clay-1.jpg 1600w" sizes="(min-width: 640px) 50vw, 100vw" width="1600" height="2000" alt="House of Clay" loading="lazy" decoding="async"></div>
-        <div class="card__head"><h3 class="serif">House of Clay</h3><span class="label">2022</span></div>
-        <p class="label">Rural Retreat, Évora, Portugal</p>
-      </a>
-      <a class="card" href="projects/basalt-archive.html">
-        <div class="frame" style="aspect-ratio:4/5"><img src="images/basalt-1.jpg" srcset="images/800/basalt-1.jpg 800w, images/basalt-1.jpg 1600w" sizes="(min-width: 640px) 50vw, 100vw" width="1600" height="2000" alt="Basalt Archive" loading="lazy" decoding="async"></div>
-        <div class="card__head"><h3 class="serif">Basalt Archive</h3><span class="label">2025</span></div>
-        <p class="label">Library &amp; Archive, Reykjavík, Iceland</p>
-      </a>
-      <a class="card" href="projects/chapel-of-still-light.html">
-        <div class="frame" style="aspect-ratio:4/5"><img src="images/chapel-1.jpg" srcset="images/800/chapel-1.jpg 800w, images/chapel-1.jpg 1600w" sizes="(min-width: 640px) 50vw, 100vw" width="1600" height="2000" alt="Chapel of Still Light" loading="lazy" decoding="async"></div>
-        <div class="card__head"><h3 class="serif">Chapel of Still Light</h3><span class="label">2021</span></div>
-        <p class="label">Sacred Space, Ticino, Switzerland</p>
-      </a>
-      <a class="card" href="projects/courtyard-houses.html">
-        <div class="frame" style="aspect-ratio:4/5"><img src="images/courtyard-1.jpg" srcset="images/800/courtyard-1.jpg 800w, images/courtyard-1.jpg 1600w" sizes="(min-width: 640px) 50vw, 100vw" width="1600" height="2000" alt="Courtyard Houses" loading="lazy" decoding="async"></div>
-        <div class="card__head"><h3 class="serif">Courtyard Houses</h3><span class="label">2020</span></div>
-        <p class="label">Housing, Palma, Spain</p>
-      </a>
-    </div>
-
-    <div class="panel end" data-snap>
-      <p class="label">Continue</p>
-      <a class="serif" href="archive.html" data-cursor="Open index">The full<br><em>index</em><span class="arrow">→</span></a>
-      <p class="tiny">Every commission since 2020, local and international, built or still on paper.</p>
     </div>
   </div>
-
-  <div class="track-foot">
-    <span class="label">Scroll or use ← →</span>
-    <div class="progress"><i data-progress></i></div>
-    <div class="track-foot__btns">
-      <button class="round-btn" type="button" aria-label="Previous" data-prev>←</button>
-      <button class="round-btn" type="button" aria-label="Next" data-next>→</button>
-    </div>
+  <div class="cards">
+    <a class="card" href="projects/the-monolithic-void.html">
+      <div class="frame" style="aspect-ratio:4/5"><img src="images/monolith-1.jpg" srcset="images/800/monolith-1.jpg 800w, images/monolith-1.jpg 1600w" sizes="(min-width: 640px) 50vw, 100vw" width="1600" height="2000" alt="The Monolithic Void" loading="lazy" decoding="async"></div>
+      <div class="card__head"><h3 class="serif">The Monolithic Void</h3><span class="label">2024</span></div>
+      <p class="label">Private Residence, Sintra, Portugal</p>
+    </a>
+    <a class="card" href="projects/timber-pavilion.html">
+      <div class="frame" style="aspect-ratio:4/5"><img src="images/timber-1.jpg" srcset="images/800/timber-1.jpg 800w, images/timber-1.jpg 1600w" sizes="(min-width: 640px) 50vw, 100vw" width="1600" height="2000" alt="Timber Pavilion" loading="lazy" decoding="async"></div>
+      <div class="card__head"><h3 class="serif">Timber Pavilion</h3><span class="label">2023</span></div>
+      <p class="label">Cultural Pavilion, Vejle, Denmark</p>
+    </a>
+    <a class="card" href="projects/house-of-clay.html">
+      <div class="frame" style="aspect-ratio:4/5"><img src="images/clay-1.jpg" srcset="images/800/clay-1.jpg 800w, images/clay-1.jpg 1600w" sizes="(min-width: 640px) 50vw, 100vw" width="1600" height="2000" alt="House of Clay" loading="lazy" decoding="async"></div>
+      <div class="card__head"><h3 class="serif">House of Clay</h3><span class="label">2022</span></div>
+      <p class="label">Rural Retreat, Évora, Portugal</p>
+    </a>
+    <a class="card" href="projects/basalt-archive.html">
+      <div class="frame" style="aspect-ratio:4/5"><img src="images/basalt-1.jpg" srcset="images/800/basalt-1.jpg 800w, images/basalt-1.jpg 1600w" sizes="(min-width: 640px) 50vw, 100vw" width="1600" height="2000" alt="Basalt Archive" loading="lazy" decoding="async"></div>
+      <div class="card__head"><h3 class="serif">Basalt Archive</h3><span class="label">2025</span></div>
+      <p class="label">Library &amp; Archive, Reykjavík, Iceland</p>
+    </a>
+    <a class="card" href="projects/chapel-of-still-light.html">
+      <div class="frame" style="aspect-ratio:4/5"><img src="images/chapel-1.jpg" srcset="images/800/chapel-1.jpg 800w, images/chapel-1.jpg 1600w" sizes="(min-width: 640px) 50vw, 100vw" width="1600" height="2000" alt="Chapel of Still Light" loading="lazy" decoding="async"></div>
+      <div class="card__head"><h3 class="serif">Chapel of Still Light</h3><span class="label">2021</span></div>
+      <p class="label">Sacred Space, Ticino, Switzerland</p>
+    </a>
+    <a class="card" href="projects/courtyard-houses.html">
+      <div class="frame" style="aspect-ratio:4/5"><img src="images/courtyard-1.jpg" srcset="images/800/courtyard-1.jpg 800w, images/courtyard-1.jpg 1600w" sizes="(min-width: 640px) 50vw, 100vw" width="1600" height="2000" alt="Courtyard Houses" loading="lazy" decoding="async"></div>
+      <div class="card__head"><h3 class="serif">Courtyard Houses</h3><span class="label">2020</span></div>
+      <p class="label">Housing, Palma, Spain</p>
+    </a>
   </div>
+</section>
+
+<section class="closing" aria-labelledby="closing-title">
+  <h2 class="display closing__title" id="closing-title">We give your idea form.</h2>
+  <p class="closing__text">Send drawings or a model, the views you need and your deadline, and we will reply with a proposal.</p>
+  <div class="closing__actions"><a class="btn-dark" href="contact.html"><span class="btn-roll"><span data-label="Start a project">Start a project</span></span><i class="btn-arrow" aria-hidden="true">→</i></a><a class="label label--ink hairline-link" href="mailto:hello@seedform.lk">hello@seedform.lk</a></div>
+  <div class="strip" aria-hidden="true"><div class="strip__run"><span class="strip__item"><img src="images/800/monolith-2.jpg" width="800" height="1000" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/timber-2.jpg" width="800" height="534" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/clay-2.jpg" width="800" height="534" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/basalt-2.jpg" width="800" height="1000" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/chapel-2.jpg" width="800" height="534" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/courtyard-2.jpg" width="800" height="534" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/monolith-3.jpg" width="800" height="534" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/timber-3.jpg" width="800" height="1000" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/clay-3.jpg" width="800" height="1000" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/basalt-3.jpg" width="800" height="534" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/chapel-3.jpg" width="800" height="1000" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/courtyard-3.jpg" width="800" height="1000" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/monolith-1.jpg" width="800" height="1000" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/timber-1.jpg" width="800" height="1000" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/clay-1.jpg" width="800" height="1000" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/basalt-1.jpg" width="800" height="1000" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/chapel-1.jpg" width="800" height="1000" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/courtyard-1.jpg" width="800" height="1000" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/monolith-2.jpg" width="800" height="1000" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/timber-2.jpg" width="800" height="534" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/clay-2.jpg" width="800" height="534" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/basalt-2.jpg" width="800" height="1000" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/chapel-2.jpg" width="800" height="534" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/courtyard-2.jpg" width="800" height="534" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/monolith-3.jpg" width="800" height="534" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/timber-3.jpg" width="800" height="1000" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/clay-3.jpg" width="800" height="1000" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/basalt-3.jpg" width="800" height="534" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/chapel-3.jpg" width="800" height="1000" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/courtyard-3.jpg" width="800" height="1000" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/monolith-1.jpg" width="800" height="1000" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/timber-1.jpg" width="800" height="1000" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/clay-1.jpg" width="800" height="1000" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/basalt-1.jpg" width="800" height="1000" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/chapel-1.jpg" width="800" height="1000" alt="" loading="lazy" decoding="async"></span><span class="strip__item"><img src="images/800/courtyard-1.jpg" width="800" height="1000" alt="" loading="lazy" decoding="async"></span></div></div>
 </section>
 </main>
 <div class="cursor-label" aria-hidden="true"></div>

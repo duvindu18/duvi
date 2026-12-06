@@ -1,6 +1,6 @@
 /* ==========================================================================
    Seedform — shared behaviour for every page (vanilla JS, no dependencies)
-   - Splash screen (marquee bands + rolling counter, once per session)
+   - Loading screen (a ring draws around the count, once per session)
    - Page curtain transitions between internal links
    - "Ready" lifecycle that gates entrance animations
    - Line reveals and fade-ins for the first screen (the entrance)
@@ -36,6 +36,7 @@
   }
 
   /* --------------------------------------------------------------------- Splash */
+  // First visit of a session: a ring draws itself around the count, then fades.
   function runSplash() {
     var splash = document.getElementById("splash");
     if (!splash || root.hasAttribute("data-splash-seen")) {
@@ -45,40 +46,30 @@
     }
 
     root.style.overflow = "hidden";
-    var strips = splash.querySelectorAll(".counter .strip");
+    var num = splash.querySelector("[data-count]");
     var loaded = document.readyState === "complete";
     window.addEventListener("load", function () { loaded = true; });
+    setTimeout(function () { loaded = true; }, 6000); // never wait for ever
 
-    var duration = reduceMotion ? 600 : 1800;
+    var duration = reduceMotion ? 500 : 1800;
     var start = performance.now();
-
-    function render(value) {
-      splash.style.setProperty("--p", value / 100); // the loading seed grows with the count
-      var digits = String(value).padStart(3, "0").split("");
-      strips.forEach(function (strip, i) {
-        strip.style.transform = "translateY(-" + Number(digits[i]) + "em)";
-      });
-    }
 
     function tick(now) {
       var t = Math.min(1, (now - start) / duration);
       var eased = 1 - Math.pow(1 - t, 3);
       // Hold at 90% until the window has really finished loading.
       var value = Math.round((loaded ? eased : Math.min(eased, 0.9)) * 100);
-      render(value);
+      splash.style.setProperty("--p", value / 100);
+      if (num) num.textContent = value;
       if (value < 100) return requestAnimationFrame(tick);
 
       setTimeout(function () {
-        splash.classList.add("is-settle"); // bands part, wordmark resolves
-        setTimeout(function () {
-          splash.classList.add("is-exit"); // sheet lifts away
-          // The headline starts its entrance while the sheet lifts.
-          root.style.overflow = "";
-          try { sessionStorage.setItem(SPLASH_KEY, "1"); } catch (e) {}
-          setReady();
-          setTimeout(function () { splash.remove(); }, reduceMotion ? 0 : 1100);
-        }, reduceMotion ? 0 : 1100);
-      }, 250);
+        splash.classList.add("is-exit");
+        root.style.overflow = "";
+        try { sessionStorage.setItem(SPLASH_KEY, "1"); } catch (e) {}
+        setReady();
+        setTimeout(function () { splash.remove(); }, 600);
+      }, reduceMotion ? 0 : 300);
     }
     requestAnimationFrame(tick);
   }
@@ -118,10 +109,9 @@
   }
 
   /* --------------------------------------------------------------------- Reveals */
-  // The entrance plays once, for what sits on the page's first screen. Everything
-  // further down is simply there: nothing fades in on scroll.
+  // The entrance plays once, for what sits on the page's first screen.
   function initReveals() {
-    var targets = document.querySelectorAll("[data-reveal], [data-animate], [data-inview], [data-mosaic]");
+    var targets = document.querySelectorAll("[data-reveal], [data-animate], [data-inview]");
     var vw = window.innerWidth, vh = window.innerHeight, sy = window.scrollY || 0;
     targets.forEach(function (el) {
       var r = el.getBoundingClientRect();
@@ -138,10 +128,10 @@
       if (img.complete && img.naturalWidth) img.classList.add("is-loaded");
       else img.addEventListener("load", function () { img.classList.add("is-loaded"); }, { once: true });
     });
-    // The home track scrolls sideways, where lazy images would only start
+    // The home works slide sideways, where lazy images would only start
     // loading as they come into view: on a desktop, fetch them up front.
     if (window.matchMedia("(min-width: 1024px)").matches) {
-      document.querySelectorAll("[data-track] .mosaic img, [data-track] .p-panel img").forEach(function (img) {
+      document.querySelectorAll("[data-works-track] .p-panel img").forEach(function (img) {
         img.loading = "eager";
       });
     }
@@ -262,6 +252,41 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
   }
 
+  /* --------------------------------------------------------------------- Arrivals */
+  // Blocks further down rise into place as they scroll in, a few at a time,
+  // and sink back when they leave, so the motion plays in both directions.
+  var ARRIVE = ".case__part, .case__specs, .case__link, .plate, .next, .studio-sec > *, .studio-close, " +
+    ".rows .row, .contact__grid > *, .cards .card, .closing__title, .closing__text, .closing__actions, .strip";
+  function initArrivals() {
+    if (reduceMotion || !("IntersectionObserver" in window)) return;
+    var all = Array.prototype.slice.call(document.querySelectorAll(ARRIVE));
+    var items = all.filter(function (el) { return !el.parentElement.closest(ARRIVE); });
+    var vh = window.innerHeight;
+    items.forEach(function (el) {
+      el.classList.add("arrive");
+      var sibs = Array.prototype.filter.call(el.parentElement.children, function (c) { return items.indexOf(c) > -1; });
+      el.style.setProperty("--arrive-d", Math.min(sibs.indexOf(el), 3) * 60 + "ms");
+      var r = el.getBoundingClientRect();
+      if (r.top < vh && r.bottom > 0) el.classList.add("is-arrived");
+    });
+    var arrive = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) e.target.classList.add("is-arrived"); });
+    }, { rootMargin: "0px 0px -6% 0px" });
+    var leave = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting || e.target.contains(document.activeElement)) return;
+        e.target.style.setProperty("--arrive-y", e.boundingClientRect.bottom < 0 ? "-20px" : "24px");
+        e.target.classList.remove("is-arrived");
+      });
+    }, { rootMargin: "120px 0px 120px 0px" });
+    items.forEach(function (el) { arrive.observe(el); leave.observe(el); });
+    document.addEventListener("focusin", function (e) {
+      var el = e.target.closest && e.target.closest(".arrive");
+      if (el) el.classList.add("is-arrived");
+    });
+    requestAnimationFrame(function () { root.classList.add("motion-on"); });
+  }
+
   /* --------------------------------------------------------------------- Boot */
   function boot() {
     initCurtain();
@@ -271,6 +296,7 @@
     initMenu();
     initCursor();
     initCaseText();
+    initArrivals();
     runSplash();
     // Entrance animations wait until the splash is gone.
     window.Seedform.onReady(initReveals);

@@ -22,7 +22,7 @@ function social_icon(array $s): string
     return '<span class="label">' . e($s['short']) . '</span>';
 }
 
-const FONTS_URL = 'https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,900;1,400&family=Inter:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap';
+const FONTS_URL = 'https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,900;1,400&family=Inter:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap';
 
 /** Render app/views/<name>.php with variables and return the HTML. */
 function render(string $view, array $vars = []): string

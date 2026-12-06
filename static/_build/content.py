@@ -28,6 +28,11 @@ SITE = {
 HOME = {
     "kicker": "3D visualization studio, Sri Lanka",
     "headline": ["See it", "*before*", "you build it."],
+    # The line under the headline, between the circling renders.
+    "lead": "Stills, film and interactive tours for local and international projects, from small houses to large infrastructure.",
+    # The statement that holds while three lines light up, one render in each.
+    "statement_kicker": "How we work",
+    "statement": ["Drawings first", "Light before detail", "Materials as built"],
     "facts_label": "Services",
     "facts": "Stills, film, interactive tours",
     "chapter_word": "Works.",

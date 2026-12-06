@@ -17,7 +17,7 @@ from datetime import date
 from content import CONTACT_PAGE, CONTACTS, HOME, PRINCIPLES, PROJECTS, SITE, STUDIO, WORKS
 
 OUT = Path(__file__).resolve().parent.parent
-FONTS = "https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,900;1,400&family=Inter:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap"
+FONTS = "https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,900;1,400&family=Inter:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap"
 
 
 # ---------------------------------------------------------------- helpers
@@ -125,31 +125,17 @@ def proj_href(root, p):
     return f"{root}projects/{p['slug']}.html"
 
 
-def splash(root):
-    bands = ""
-    for i in range(3):
-        light = " band--light" if i == 1 else ""
-        direction = "r" if i == 1 else "l"
-        marks = "".join(f"<span>{wordmark(root, alt='')}</span>" for _ in range(10))
-        bands += (
-            f'<div class="band{light}" style="--i:{i}">'
-            f'<div class="marquee marquee--{direction}" style="--dur:{18 + i * 4}s">{marks}</div></div>\n'
-        )
-    digits = "".join(
-        '<span class="digit"><span class="strip">' + "".join(f"<span>{n}</span>" for n in range(10)) + "</span></span>"
-        for _ in range(3)
-    )
+def splash(root, clear=False):
+    """First visit of a session: a ring draws itself around the count. On the home
+    page the ground stays clear, so the renders can be seen arriving behind it."""
+    cls = ' class="splash--clear"' if clear else ''
     return f"""
-<div id="splash" role="status" aria-label="Loading {SITE['full_name']}">
-{bands}  <div class="splash-foot">
-    <div><p class="label">Loading</p><p class="label">{tok(HOME['kicker'])}</p></div>
-    <div class="counter" aria-hidden="true">{digits}<i class="counter-seed"></i></div>
+<div id="splash"{cls} role="status" aria-label="Loading {SITE['full_name']}">
+  <div class="loader">
+    <svg class="loader__ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="loader__track" cx="50" cy="50" r="49"/><circle class="loader__arc" cx="50" cy="50" r="49" pathLength="100"/></svg>
+    <p class="loader__num" aria-hidden="true"><span data-count>0</span>%</p>
+    <p class="label">Loading</p>
   </div>
-  <div class="splash-resolved">
-    {wordmark(root, variant="stacked")}
-    <p class="label">{tok(SITE['tagline'])}<br>{SITE['based']}</p>
-  </div>
-  <div class="splash-meta"><span class="label">{SITE['full_name']}</span><span class="label">{SITE['descriptor']}</span></div>
 </div>"""
 
 
@@ -245,11 +231,11 @@ def page(filename, *, title, description, body, current="", root="", scripts=(),
   try {{ var t = localStorage.getItem("seedform:theme"); if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t); }} catch (e) {{}}
 </script>
 {js}
-<noscript><style>#splash, #curtain {{ display: none !important; }} [data-animate], .reveal .line > span, .plate .frame, .mosaic, .p-panel__media {{ opacity: 1 !important; transform: none !important; clip-path: none !important; }}</style></noscript>
+<noscript><style>#splash, #curtain, .orbit {{ display: none !important; }} [data-animate], .reveal .line > span, .p-panel__media {{ opacity: 1 !important; transform: none !important; filter: none !important; clip-path: none !important; }} .statement__line {{ color: var(--heading) !important; }} .badge {{ opacity: 1 !important; scale: 1 !important; }}</style></noscript>
 </head>
 <body data-page="{current or 'home'}">
 <a class="skip-link" href="#main">Skip to content</a>
-{splash(root)}
+{splash(root, not current)}
 <div id="curtain" aria-hidden="true"></div>
 {rail(root, current)}
 {mobile(root)}
@@ -267,107 +253,124 @@ def page(filename, *, title, description, body, current="", root="", scripts=(),
 
 
 # ---------------------------------------------------------------- pages
+def small_img(root, file, w, h, alt="", eager=False):
+    """The 800px copy only: for small pictures such as the circling renders."""
+    loading = 'loading="eager"' if eager else 'loading="lazy"'
+    sh = round(h * 800 / w)
+    return f'<img src="{root}images/800/{file}" width="800" height="{sh}" alt="{alt}" {loading} decoding="async">'
+
+
+# Where the circling renders sit: (ring, angle in degrees, tilt in degrees, size)
+ORBIT = [(0, a, t, z) for a, t, z in zip(range(18, 360, 45), (-14, 9, -6, 16, -11, 7, -18, 12), (1, .9, 1.1, .95, 1, 1.1, .9, 1.05))] + \
+        [(1, a, t, z) for a, t, z in zip(range(0, 360, 30), (10, -16, 6, -9, 18, -5, 13, -20, 8, -12, 15, -7), (1.1, 1, 1.2, .95, 1.1, 1.25, 1, 1.15, .95, 1.2, 1.05, 1.1))]
+
+
 def home():
     P = PROJECTS
-    # The mosaic avoids each project's first figure: that one leads its panel and card.
-    cols = [[(P[1], 1), (P[3], 2), (P[0], 2)], [(P[2], 2), (P[4], 2), (P[5], 1)], [(P[0], 1), (P[5], 2), (P[3], 1)]]
-    mosaic = ""
-    for c, col in enumerate(cols):
-        links = ""
-        for p, fi in col:
-            f, w, h, cap = p["figures"][fi]
-            links += (
-                f'<a href="{proj_href("", p)}" data-cursor="{p["title"]}">'
-                f'{frame("", f, w, h, alt=f"{p["title"]}: {cap}", cls="frame--hover", eager=True, sizes="(min-width: 1024px) 40vw, 75vw")}</a>'
-            )
-        mosaic += f'<div class="mosaic__col" data-col="{c}">{links}</div>'
+    # Every render, the second and third of each project first.
+    pool = [(p, p["figures"][r]) for r in (1, 2, 0) for p in P if len(p["figures"]) > r]
+
+    cards = ""
+    for n, (ring, ang, tilt, size) in enumerate(ORBIT):
+        p, (f, w, h, cap) = pool[n % len(pool)]
+        cards += (f'<span class="orbit__card" data-ring="{ring}" data-a="{ang}" data-tilt="{tilt}" style="--i:{n};--s:{size}">'
+                  f'{small_img("", f, w, h, eager=True)}</span>')
+
+    badges = [pool[0], (P[4], P[4]["figures"][0]), (P[2], P[2]["figures"][0])]
+    lines = ""
+    for i, line in enumerate(HOME["statement"]):
+        first, _, rest = line.partition(" ")
+        p, (f, w, h, cap) = badges[i % len(badges)]
+        badge = f'<span class="badge" aria-hidden="true">{small_img("", f, w, h)}</span>'
+        lines += f'<span class="statement__line" data-line>{first} {badge}{" " + rest if rest else ""}</span>'
 
     panels = ""
     for i, p in enumerate(P):
         f, w, h, _ = p["figures"][0]
         panels += f"""
-      <a class="p-panel{' is-active' if i == 0 else ''}" href="{proj_href('', p)}" data-snap data-cursor="View project">
-        <div class="p-panel__media" aria-hidden="true">{frame('', f, w, h, sizes="75vh")}</div>
-        <div class="p-panel__body">
-          <div class="p-panel__num"><strong>{p['index']}</strong><small>’{str(p['year'])[2:]}</small></div>
-          <div class="p-panel__meta"><b>{p['city']} / {p['country']}</b><br>{p['typology']}<br>{p['year']}</div>
-          <h3 class="p-panel__title">{p['title']}</h3>
-          <div class="p-panel__foot">
-            <span class="p-panel__status">{p['status']}</span>
-            <span class="p-panel__cta">See project <i>→</i></span>
+        <a class="p-panel{' is-active' if i == 0 else ''}" href="{proj_href('', p)}" data-snap data-cursor="View project">
+          <div class="p-panel__media" aria-hidden="true">{frame('', f, w, h, sizes="75vh")}</div>
+          <div class="p-panel__body">
+            <div class="p-panel__num"><strong>{p['index']}</strong><small>’{str(p['year'])[2:]}</small></div>
+            <div class="p-panel__meta"><b>{p['city']} / {p['country']}</b><br>{p['typology']}<br>{p['year']}</div>
+            <h3 class="p-panel__title">{p['title']}</h3>
+            <div class="p-panel__foot">
+              <span class="p-panel__status">{p['status']}</span>
+              <span class="p-panel__cta">See project <i>→</i></span>
+            </div>
           </div>
-        </div>
-      </a>"""
+        </a>"""
 
-    cards = ""
+    cards_m = ""
     for p in P:
         f, w, h, _ = p["figures"][0]
-        cards += f"""
-      <a class="card" href="{proj_href('', p)}">
-        <div class="frame" style="aspect-ratio:4/5">{img_tag('', f, w, h, alt=p['title'], sizes="(min-width: 640px) 50vw, 100vw")}</div>
-        <div class="card__head"><h3 class="serif">{p['title']}</h3><span class="label">{p['year']}</span></div>
-        <p class="label">{p['typology']}, {p['city']}, {p['country']}</p>
-      </a>"""
+        cards_m += f"""
+    <a class="card" href="{proj_href('', p)}">
+      <div class="frame" style="aspect-ratio:4/5">{img_tag('', f, w, h, alt=p['title'], sizes="(min-width: 640px) 50vw, 100vw")}</div>
+      <div class="card__head"><h3 class="serif">{p['title']}</h3><span class="label">{p['year']}</span></div>
+      <p class="label">{p['typology']}, {p['city']}, {p['country']}</p>
+    </a>"""
 
+    strip = "".join(f'<span class="strip__item">{small_img("", f, w, h)}</span>' for p, (f, w, h, cap) in pool)
     run = (tok(HOME["marquee"]).rstrip() + " ") * 3
     body = f"""
-<section class="home" aria-label="Selected work">
-  <div class="track" data-track>
+<section class="hero" data-hero aria-labelledby="hero-title">
+  <div class="orbit" data-orbit aria-hidden="true">{cards}</div>
+  <div class="hero__copy">
+    <p class="label" data-animate style="--d:.5s">{tok(HOME['kicker'])}</p>
+    <h1 class="display hero__title" id="hero-title">{reveal(HOME["headline"], 0.15, seed_stop=True)}</h1>
+    <p class="hero__lead" data-animate style="--d:.7s">{tok(HOME['lead'])}</p>
+    <div class="hero__actions" data-animate style="--d:.85s">{start_button('')}<a class="label label--ink hairline-link hero__more" href="#work">View the work</a></div>
+  </div>
+</section>
 
-    <div class="panel intro" data-snap>
-      <p class="label" data-animate="fade" style="--d:.6s">{tok(HOME['kicker'])}</p>
-      <h1 class="display">{reveal(HOME["headline"], 0.15, seed_stop=True)}</h1>
-      <div class="intro__facts" data-animate style="--d:.7s">
-        <div class="intro__lead">
-          <p>{SITE['description']}</p>
-          {start_button('')}
+<section class="statement" data-statement aria-labelledby="statement-title">
+  <div class="statement__stick">
+    <p class="label">{HOME['statement_kicker']}</p>
+    <h2 class="display statement__lines" id="statement-title">{lines}</h2>
+  </div>
+</section>
+
+<section class="works" id="work" data-works aria-label="Selected work">
+  <div class="works__stick">
+    <div class="works__track" data-works-track>
+      <div class="panel chapter" data-snap>
+        <div class="chapter__run"><p class="sr-only">{tok(HOME['marquee'])}</p><div class="marquee marquee--l" style="--dur:40s" aria-hidden="true"><span class="label">{run}</span><span class="label">{run}</span></div></div>
+        <div class="chapter__body">
+          <h2 class="chapter__big">{HOME['chapter_word']}</h2>
+          <div class="chapter__row">
+            <p class="chapter__num">{tok(HOME['chapter_number'])}</p>
+            <p>{tok(HOME['chapter_text'])}</p>
+          </div>
         </div>
-        <dl>
-          <dt class="label">Founded</dt><dd>{SITE['founded']}</dd>
-          <dt class="label">Based</dt><dd>{SITE['based']}</dd>
-          <dt class="label">Experience</dt><dd>{tok('{experience} years')}</dd>
-          <dt class="label">{HOME['facts_label']}</dt><dd>{tok(HOME['facts'])}</dd>
-        </dl>
+        <div class="chapter__foot"><span class="label">{len(P)} projects</span></div>
+      </div>
+      <div class="panels" data-panels>{panels}
+      </div>
+      <div class="panel end" data-snap>
+        <p class="label">Continue</p>
+        <a class="serif" href="archive.html" data-cursor="Open index">The full<br><em>index</em><span class="arrow">→</span></a>
+        <p class="tiny">{tok(HOME['end_text'])}</p>
       </div>
     </div>
-
-    <div class="panel mosaic" data-snap data-mosaic>
-      <div class="mosaic__grid">{mosaic}</div>
-    </div>
-
-    <div class="panel chapter" data-snap>
-      <div class="chapter__run"><p class="sr-only">{tok(HOME['marquee'])}</p><div class="marquee marquee--l" style="--dur:40s" aria-hidden="true"><span class="label">{run}</span><span class="label">{run}</span></div></div>
-      <div class="chapter__body">
-        <h2 class="chapter__big">{HOME['chapter_word']}</h2>
-        <div class="chapter__row">
-          <p class="chapter__num">{tok(HOME['chapter_number'])}</p>
-          <p>{tok(HOME['chapter_text'])}</p>
-        </div>
+    <div class="track-foot">
+      <span class="label">Keep scrolling</span>
+      <div class="progress"><i data-progress></i></div>
+      <div class="track-foot__btns">
+        <button class="round-btn" type="button" aria-label="Previous project" data-prev>←</button>
+        <button class="round-btn" type="button" aria-label="Next project" data-next>→</button>
       </div>
-      <div class="chapter__foot"><span class="label">{len(P)} projects</span></div>
-    </div>
-
-    <div class="panels" data-panels>{panels}
-    </div>
-
-    <div class="cards">{cards}
-    </div>
-
-    <div class="panel end" data-snap>
-      <p class="label">Continue</p>
-      <a class="serif" href="archive.html" data-cursor="Open index">The full<br><em>index</em><span class="arrow">→</span></a>
-      <p class="tiny">{tok(HOME['end_text'])}</p>
     </div>
   </div>
-
-  <div class="track-foot">
-    <span class="label">Scroll or use ← →</span>
-    <div class="progress"><i data-progress></i></div>
-    <div class="track-foot__btns">
-      <button class="round-btn" type="button" aria-label="Previous" data-prev>←</button>
-      <button class="round-btn" type="button" aria-label="Next" data-next>→</button>
-    </div>
+  <div class="cards">{cards_m}
   </div>
+</section>
+
+<section class="closing" aria-labelledby="closing-title">
+  <h2 class="display closing__title" id="closing-title">{rich(SITE['tagline'])}</h2>
+  <p class="closing__text">{tok(STUDIO['close_text'])}</p>
+  <div class="closing__actions">{start_button('')}<a class="label label--ink hairline-link" href="mailto:{SITE['email']}">{SITE['email']}</a></div>
+  <div class="strip" aria-hidden="true"><div class="strip__run">{strip}{strip}</div></div>
 </section>"""
     page("index.html", title="", description=tok_plain(SITE["description"]), body=body, scripts=("home.js",))
 
