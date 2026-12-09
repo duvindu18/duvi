@@ -40,6 +40,8 @@ const ICONS = {
   check: '<path d="M20 6 9 17l-5-5"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   alert: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
+  chip: '<rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
+  disk: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
   trash: '<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
 };
 function icon(name) {
@@ -176,6 +178,7 @@ function setView(view, { focus = false } = {}) {
   if (view === "library") renderLibrary();
   if (view === "collections") renderCollections();
   if (view === "settings") loadSettings();
+  if (view === "setup") Setup.load();
   if (view === "editor") Editor.fit();
   if (focus) $("#main").focus({ preventScroll: true });
   persist();
@@ -211,9 +214,12 @@ async function refreshStatus() {
     let label;
     if (s.engine === "demo") { pill.classList.add("demo"); label = "Demo mode"; }
     else if (s.comfy.ok) { pill.classList.add("ok"); label = s.comfy.device ? `ComfyUI · ${shortDevice(s.comfy.device)}` : "ComfyUI connected"; }
+    else if (s.services && s.services.comfy === "starting") { pill.classList.add("demo"); label = "ComfyUI starting..."; }
+    else if (s.setup && !s.setup.configured) { pill.classList.add("bad"); label = "Not set up"; }
     else { pill.classList.add("bad"); label = "ComfyUI offline"; }
     pill.querySelector(".label").textContent = label;
-    pill.title = s.engine === "comfyui" && !s.comfy.ok ? s.comfy.error : `${label} - open Settings`;
+    pill.title = s.engine === "comfyui" && !s.comfy.ok ? (s.setup && !s.setup.configured ? "Open Setup to download and install the models" : s.comfy.error) : `${label} - open Settings`;
+    $("#setupDot").hidden = !(s.setup && (s.setup.status === "running" || (s.engine === "comfyui" && !s.comfy.ok && !s.setup.configured)));
     $$('[data-bind="version"]').forEach((e) => (e.textContent = `v${s.version}`));
     $$('[data-bind="dataDir"]').forEach((e) => (e.textContent = s.data_dir));
     renderStatusTile();
@@ -1269,7 +1275,11 @@ function bind() {
   });
   $$(".rail-btn").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
   $$("[data-view-link]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.viewLink)));
-  $("#enginePill").addEventListener("click", () => setView("settings"));
+  $("#enginePill").addEventListener("click", () => {
+    const st = state.status;
+    setView(st && st.engine === "comfyui" && !st.comfy.ok && st.setup && !st.setup.configured ? "setup" : "settings");
+  });
+  Setup.bind();
   $$(".tool-seg > button").forEach((b) => b.addEventListener("click", () => setTool(b.dataset.tool)));
 
   // forms
@@ -1430,6 +1440,220 @@ function bind() {
   $$('input[type="range"]').forEach(setRangeFill);
 }
 
+/* ------------------------------------------------------------------ setup (auto download + install) */
+function fmtBytes(n) {
+  n = Number(n) || 0;
+  const u = ["B", "KB", "MB", "GB", "TB"];
+  let i = 0;
+  while (n >= 1000 && i < u.length - 1) { n /= 1000; i++; }
+  return `${i < 2 ? Math.round(n) : n.toFixed(n >= 100 ? 0 : 1)} ${u[i]}`;
+}
+function fmtEta(s) {
+  s = Math.round(s || 0);
+  if (s <= 0) return "";
+  if (s < 60) return `${s} s left`;
+  if (s < 3600) return `${Math.round(s / 60)} min left`;
+  return `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min left`;
+}
+const SVC_LABEL = { running: "Running", starting: "Starting...", stopped: "Stopped", missing: "Not installed", exited: "Stopped unexpectedly", error: "Not answering" };
+const Setup = {
+  plan: null, picked: null, quant: "", enh: "", timer: null, locInit: false, lastStatus: "",
+  bind() {
+    $$('input[name="loc"]').forEach((r) => r.addEventListener("change", () => { this.syncLoc(); this.render(); }));
+    $("#ownDir").addEventListener("input", () => this.renderTotal());
+    $("#quantSel").addEventListener("change", (e) => { this.quant = e.target.value; this.load(); });
+    $("#compList").addEventListener("change", (e) => {
+      const t = e.target;
+      if (t.matches('input[type="checkbox"]')) { t.checked ? this.picked.add(t.value) : this.picked.delete(t.value); this.renderTotal(); }
+      if (t.matches("select[data-enh]")) { this.enh = t.value; this.load(); }
+    });
+    $("#instGo").addEventListener("click", () => this.install());
+    $("#instCancel").addEventListener("click", async () => { try { await api("/api/install/cancel", { body: {} }); } catch (e) { toast(e.message, "error"); } });
+    $("#svcRows").addEventListener("click", async (e) => {
+      const b = e.target.closest("button[data-svc]");
+      if (!b) return;
+      b.disabled = true;
+      try { const r = await api(`/api/services/${b.dataset.svc}/${b.dataset.act}`, { body: {} }); this.renderServices(r.services); this.poll(); }
+      catch (err) { toast(err.message, "error"); }
+      finally { b.disabled = false; }
+    });
+    $("#autoStart").addEventListener("change", async (e) => {
+      try { await api("/api/settings", { body: { comfy_autostart: e.target.checked, ollama_autostart: e.target.checked } }); toast(e.target.checked ? "ComfyUI will start with Ember Studio" : "Auto-start off", "ok"); }
+      catch (err) { toast(err.message, "error"); }
+    });
+  },
+  async load() {
+    const q = new URLSearchParams();
+    if (this.quant) q.set("quant", this.quant);
+    if (this.enh) q.set("enhancer_model", this.enh);
+    try { this.plan = await api(`/api/install?${q}`); }
+    catch (e) { toast(e.message, "error"); return; }
+    const p = this.plan;
+    this.quant = p.quant; this.enh = p.enhancer_model;
+    if (!this.picked) this.picked = new Set(p.components.filter((c) => !c.installed && (c.required || c.default)).map((c) => c.id));
+    if (!this.locInit) {
+      this.locInit = true;
+      const own = p.root !== p.default_root || (!p.windows && !p.comfy_found);
+      $(`input[name="loc"][value="${own ? "own" : "new"}"]`).checked = true;
+      if (p.root !== p.default_root) $("#ownDir").value = p.root;
+      try { const st = await api("/api/settings"); $("#autoStart").checked = !!st.comfy_autostart; } catch { /* ignore */ }
+    }
+    this.syncLoc();
+    this.render();
+    this.renderState(p.state);
+    this.renderServices(p.services);
+    if (p.state.status === "running") this.poll();
+  },
+  own() { return $('input[name="loc"]:checked').value === "own"; },
+  syncLoc() {
+    const own = this.own(), p = this.plan;
+    $("#ownDirField").hidden = !own;
+    let hint = "";
+    if (!p) return;
+    if (own) hint = "Pick the folder that holds ComfyUI (or run_nvidia_gpu.bat). Models go into its models folder.";
+    else if (!p.windows) hint = "The portable ComfyUI download is for Windows. On this system, install ComfyUI yourself and choose “My ComfyUI folder”.";
+    else hint = `Installs to ${p.default_root}`;
+    $("#locHint").textContent = hint;
+  },
+  visible() {
+    const own = this.own();
+    return this.plan.components.filter((c) => !(own && c.id === "comfyui" && !c.installed));
+  },
+  render() {
+    const p = this.plan;
+    if (!p) return;
+    const g = p.gpu;
+    const vram = g.vram_gb ? `${g.vram_gb} GB VRAM` : g.vendor === "none" ? "No supported GPU found: generation will run on the CPU (very slow)" : "VRAM unknown";
+    $("#hwRows").innerHTML = `
+      <div class="hw-row">${icon("chip")}<div><b>${esc(g.name || "No GPU detected")}</b><small>${esc(vram)}</small></div></div>
+      <div class="hw-row">${icon("disk")}<div><b>${esc(p.free_h)} free</b><small>${esc(p.root)}</small></div></div>
+      <div class="hw-row">${icon("sparkles")}<div><b>Recommended: ${esc(p.recommended_quant)}</b><small>${esc((p.quants.find((q) => q.id === p.recommended_quant) || {}).note || "")}</small></div></div>`;
+    $("#quantSel").innerHTML = p.quants.map((q) => `<option value="${q.id}" ${q.id === p.quant ? "selected" : ""}>${q.id} - ${q.size_h} - ${esc(q.note)}${q.id === p.recommended_quant ? " (recommended)" : ""}</option>`).join("");
+    const groups = {};
+    for (const c of this.visible()) (groups[c.group] = groups[c.group] || []).push(c);
+    let html = "";
+    for (const [name, list] of Object.entries(groups)) {
+      html += `<h3 class="comp-group">${esc(name)}</h3>`;
+      for (const c of list) {
+        const id = `comp-${c.id}`;
+        const extra = c.id === "enhancer" ? `<select data-enh aria-label="Enhancer model">${p.enhancers.map((e) => `<option value="${esc(e.id)}" ${e.id === p.enhancer_model ? "selected" : ""}>${esc(e.id.split("/").pop())} - ${esc(e.note)}</option>`).join("")}</select>` : "";
+        html += `<label class="comp ${c.installed ? "is-installed" : ""}" for="${id}" data-comp="${c.id}">
+          <input type="checkbox" id="${id}" value="${c.id}" ${c.installed ? "disabled checked" : this.picked.has(c.id) ? "checked" : ""}>
+          <span class="c-name">${esc(c.name)} <span class="c-badge">${this.badge(c)}</span></span>
+          <span class="c-size">${c.installed || !c.size ? "" : esc(c.size_h)}</span>
+          <span class="c-desc">${esc(c.desc)}</span>${extra}</label>`;
+      }
+    }
+    $("#compList").innerHTML = html;
+    this.renderTotal();
+    this.lock(p.state.status === "running");
+  },
+  badge(c, live) {
+    if (live === "running") return `<span class="badge run">Installing</span>`;
+    if (live === "waiting") return `<span class="badge">Waiting</span>`;
+    if (live === "paused") return `<span class="badge">Paused</span>`;
+    if (live === "error") return `<span class="badge err">Failed</span>`;
+    if (c.installed || live === "installed") return `<span class="badge ok">Installed</span>`;
+    if (c.partial) return `<span class="badge">${Math.floor((100 * c.partial) / c.size)}% downloaded</span>`;
+    return c.required ? `<span class="badge req">Required</span>` : "";
+  },
+  todo() {
+    const vis = new Set(this.visible().map((c) => c.id));
+    return this.plan.components.filter((c) => vis.has(c.id) && this.picked.has(c.id) && !c.installed);
+  },
+  renderTotal() {
+    if (!this.plan) return;
+    const todo = this.todo();
+    const bytes = todo.reduce((a, c) => a + Math.max(0, c.size - c.partial), 0);
+    const resume = todo.some((c) => c.partial) || ["cancelled", "error"].includes(this.plan.state.status);
+    $("#instTotal").textContent = todo.length ? `Download ${fmtBytes(bytes)} · ${this.plan.free_h} free` : "Everything selected is installed.";
+    $("#instGo .lbl").textContent = resume ? "Resume" : "Install";
+    if (this.plan.state.status !== "running") $("#instGo").disabled = !todo.length;
+  },
+  lock(on) {
+    $$("#compList input, #compList select, #quantSel, input[name='loc'], #ownDir").forEach((el) => {
+      if (el.type === "checkbox" && el.closest(".comp.is-installed")) return;
+      el.disabled = on;
+    });
+    $("#instGo").disabled = on || !this.todo().length;
+    $("#instGo .lbl").textContent = on ? "Installing..." : $("#instGo .lbl").textContent === "Installing..." ? "Install" : $("#instGo .lbl").textContent;
+    $("#instGo").classList.toggle("busy", on);
+    $("#instCancel").hidden = !on;
+  },
+  async install() {
+    const p = this.plan;
+    const own = this.own();
+    const dir = $("#ownDir").value.trim();
+    if (own && !dir) { toast("Enter the folder of your ComfyUI.", "warn"); $("#ownDir").focus(); return; }
+    const comps = this.todo().map((c) => c.id);
+    if (!comps.length) return;
+    if (!own && !p.windows && comps.includes("comfyui")) { toast("The portable ComfyUI is for Windows. Choose “My ComfyUI folder”.", "warn"); return; }
+    $("#instGo").disabled = true;
+    try {
+      const st = await api("/api/install", { body: { components: comps, quant: this.quant, enhancer_model: this.enh, comfy_dir: own ? dir : p.default_root } });
+      $$("#toasts .toast.warn, #toasts .toast.error").forEach((t) => t.remove());
+      this.renderState(st);
+      this.lock(true);
+      this.poll();
+    } catch (e) { toast(e.message, "error", { timeout: 12000 }); $("#instGo").disabled = false; }
+  },
+  poll() {
+    clearTimeout(this.timer);
+    const tick = async () => {
+      let st;
+      try { st = await api("/api/install/state"); } catch { this.timer = setTimeout(tick, 3000); return; }
+      this.renderState(st);
+      this.renderServices(st.services);
+      const busySvc = st.services && (st.services.comfy === "starting" || st.services.ollama === "starting");
+      if (st.status === "running" || busySvc) { this.timer = setTimeout(tick, 1000); return; }
+      if (this.lastStatus === "running") {
+        if (st.status === "done") toast("Setup complete. ComfyUI is starting with your models.", "ok", { timeout: 7000 });
+        await this.load();
+      }
+      this.lastStatus = st.status;
+      refreshStatus();
+    };
+    this.timer = setTimeout(tick, 500);
+  },
+  renderState(st) {
+    const box = $("#instProg");
+    const prev = this.lastStatus;
+    if (st.status === "running") this.lastStatus = "running";
+    box.hidden = st.status === "idle";
+    box.classList.toggle("done", st.status === "done");
+    $("#ipStep").textContent = st.step || (st.status === "done" ? "Setup complete" : "");
+    const pct = st.total_bytes ? Math.min(100, (100 * st.done_bytes) / st.total_bytes) : st.status === "done" ? 100 : 0;
+    $("#ipBar i").style.width = `${pct}%`;
+    $("#ipBar").setAttribute("aria-valuenow", String(Math.round(pct)));
+    $("#ipNums").textContent = st.status === "running" && st.total_bytes
+      ? [`${fmtBytes(st.done_bytes)} of ${fmtBytes(st.total_bytes)}`, st.speed ? `${fmtBytes(st.speed)}/s` : "", fmtEta(st.eta)].filter(Boolean).join(" · ")
+      : "";
+    $("#ipError").hidden = !st.error;
+    $("#ipError").textContent = st.error || "";
+    $("#ipLog").textContent = (st.log || []).join("\n");
+    if (this.plan) {
+      for (const [cid, live] of Object.entries(st.components || {})) {
+        const row = $(`.comp[data-comp="${cid}"] .c-badge`);
+        const c = this.plan.components.find((x) => x.id === cid);
+        if (row && c) row.innerHTML = this.badge(c, live);
+      }
+    }
+    if (st.status !== "running" && prev === "running") this.lock(false);
+  },
+  renderServices(svc) {
+    if (!svc) return;
+    const configured = this.plan ? !!this.plan.comfy_found : false;
+    const dot = (s) => s === "running" ? "on" : s === "starting" ? "mid" : ["exited", "error"].includes(s) ? "err" : "off";
+    const comfyBtn = !configured ? "" : svc.comfy === "running" ? `<button type="button" class="btn ghost sm" data-svc="comfy" data-act="restart">Restart</button>`
+      : svc.comfy === "starting" ? "" : `<button type="button" class="btn ghost sm" data-svc="comfy" data-act="start">Start</button>`;
+    const ollamaBtn = svc.ollama === "running" || svc.ollama === "starting" || svc.ollama === "missing" ? "" : `<button type="button" class="btn ghost sm" data-svc="ollama" data-act="start">Start</button>`;
+    const comfyText = svc.comfy === "missing" && !configured ? "Not installed" : SVC_LABEL[svc.comfy] || svc.comfy;
+    $("#svcRows").innerHTML = `
+      <div class="svc-row"><i class="dot ${dot(svc.comfy)}" aria-hidden="true"></i><div><b>ComfyUI</b><small>${esc(comfyText)}${svc.comfy_error && svc.comfy !== "running" && svc.comfy !== "missing" ? ` · ${esc(svc.comfy_error)}` : ""}</small></div>${comfyBtn}</div>
+      <div class="svc-row"><i class="dot ${dot(svc.ollama)}" aria-hidden="true"></i><div><b>Prompt enhancer (Ollama)</b><small>${esc(SVC_LABEL[svc.ollama] || svc.ollama)}</small></div>${ollamaBtn}</div>`;
+  },
+};
+
 async function init() {
   bind();
   Mask.init();
@@ -1455,7 +1679,11 @@ async function init() {
   setMode(["image", "video", "tools"].includes(saved.mode) ? saved.mode : "image");
   setView(saved.view || "studio");
   const s = await refreshStatus();
-  if (s && s.engine === "comfyui" && !s.comfy.ok) {
+  if (s && s.engine === "comfyui" && !s.comfy.ok && s.services && s.services.comfy === "starting") {
+    toast("ComfyUI is starting in the background. Generate is ready in a minute.", "info", { timeout: 8000 });
+  } else if (s && s.engine === "comfyui" && !s.comfy.ok && s.setup && !s.setup.configured) {
+    toast("The models aren't installed yet. Setup downloads and installs everything for you.", "warn", { timeout: 15000, action: { label: "Open Setup", run: () => setView("setup", { focus: true }) } });
+  } else if (s && s.engine === "comfyui" && !s.comfy.ok) {
     toast("ComfyUI isn't running, so nothing can be generated yet.", "warn", { timeout: 12000, action: { label: "Try Demo mode", run: async () => { await api("/api/settings", { body: { engine: "demo" } }); refreshStatus(); toast("Demo mode on: placeholder art, no GPU.", "ok"); } } });
   }
   // resume jobs still running in the engine (page reload)

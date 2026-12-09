@@ -75,3 +75,47 @@ jobs:
             studio/dist/EmberStudio.exe
             studio/dist/EmberStudio.exe.sha256
           if-no-files-found: error
+
+      - name: Real setup test (download + unpack ComfyUI portable, GGUF node, upscaler, start on CPU)
+        shell: pwsh
+        timeout-minutes: 40
+        run: |
+          $env:EMBER_DATA_DIR = "$env:RUNNER_TEMP\ember-setup"
+          $engine = Start-Process -FilePath "build\engine-dist\ember-engine\ember-engine.exe" `
+            -ArgumentList "--no-window","--strict-port","--port","7861" -PassThru -NoNewWindow `
+            -RedirectStandardOutput "$env:RUNNER_TEMP\setup.out" -RedirectStandardError "$env:RUNNER_TEMP\setup.err"
+          $api = "http://127.0.0.1:7861/api"
+          for ($i = 0; $i -lt 60; $i++) { try { Invoke-RestMethod "$api/status" | Out-Null; break } catch { Start-Sleep 1 } }
+          $plan = Invoke-RestMethod "$api/install"
+          Write-Host "GPU: $($plan.gpu.name) vendor=$($plan.gpu.vendor) free=$($plan.free_h) quant=$($plan.quant)"
+          $body = '{"components":["comfyui","gguf_node","upscaler"]}'
+          Invoke-RestMethod -Method Post -ContentType application/json -Uri "$api/install" -Body $body | Out-Null
+          $last = ""
+          for ($i = 0; $i -lt 1800; $i++) {
+            $st = Invoke-RestMethod "$api/install/state"
+            if ($st.step -ne $last) { Write-Host "[$($st.status)] $($st.step)"; $last = $st.step }
+            if ($st.status -ne "running") { break }
+            Start-Sleep 1
+          }
+          $st.log | ForEach-Object { Write-Host "  $_" }
+          if ($st.status -ne "done") { throw "setup failed: $($st.error)" }
+          $ok = $false
+          for ($i = 0; $i -lt 300; $i++) {
+            try { Invoke-RestMethod http://127.0.0.1:8188/system_stats | Out-Null; $ok = $true; break } catch { Start-Sleep 2 }
+          }
+          if (-not $ok) {
+            Get-Content "$env:EMBER_DATA_DIR\logs\comfy.log" -Tail 80
+            throw "ComfyUI did not start"
+          }
+          $gguf = Invoke-RestMethod http://127.0.0.1:8188/object_info/UnetLoaderGGUF
+          if (-not $gguf.UnetLoaderGGUF) { Get-Content "$env:EMBER_DATA_DIR\logs\comfy.log" -Tail 80; throw "GGUF node not loaded" }
+          $up = Invoke-RestMethod http://127.0.0.1:8188/object_info/UpscaleModelLoader
+          $names = $up.UpscaleModelLoader.input.required.model_name[0]
+          if ($names -notcontains "4x-UltraSharp.pth") { throw "upscaler not visible to ComfyUI: $names" }
+          $qwen = Invoke-RestMethod http://127.0.0.1:8188/object_info/TextEncodeQwenImage21
+          if (-not $qwen.TextEncodeQwenImage21) { throw "this ComfyUI has no Qwen-Image-2.1 nodes" }
+          $status = Invoke-RestMethod "$api/status"
+          Write-Host "Engine sees ComfyUI: ok=$($status.comfy.ok) version=$($status.comfy.version) service=$($status.services.comfy)"
+          if (-not $status.comfy.ok) { throw "engine cannot reach ComfyUI" }
+          Stop-Process -Id $engine.Id -Force
+          Write-Host "Real setup OK"

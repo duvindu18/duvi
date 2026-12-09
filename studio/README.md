@@ -33,33 +33,49 @@ try every screen.
 
 ## Setup (once)
 
-1. **ComfyUI 0.39 or newer.** The portable Windows build works well. Start it
-   with `run_nvidia_gpu.bat`; it listens on `http://127.0.0.1:8188`.
-2. **For .gguf models**, install the *ComfyUI-GGUF* custom node
-   (ComfyUI Manager, or `git clone https://github.com/city96/ComfyUI-GGUF`
-   into `ComfyUI/custom_nodes`).
-3. **Download the models** into `ComfyUI/models/...`:
+### Automatic (recommended)
 
-   | File | From | Folder |
-   | --- | --- | --- |
-   | one of `qwen-image-2.1-step90000-Q4_K_M.gguf` / `Q5_K_M` / `Q8_0` / `FP8-comfy.safetensors` | chatrlabs/Qwen-Image-2.1-Uncensored-Omni-Quantized | `diffusion_models` |
-   | `qwen3vl_8b_int8_convrot.safetensors` | Comfy-Org/Qwen-Image-2.1 (`text_encoders/`) | `text_encoders` |
-   | `qwen_image_2.1_vae_bf16.safetensors` | Comfy-Org/Qwen-Image-2.1 (`vae/`) | `vae` |
-   | `chatrlabs-omni-turbo-4step-fp32.safetensors` (optional, Turbo) | chatrlabs/Qwen-Image-2.1-Uncensored-Omni-Quantized | `loras` |
-   | `wan2.2_ti2v_5B_fp16.safetensors` (optional, video) | Comfy-Org/Wan_2.2_ComfyUI_Repackaged | `diffusion_models` |
-   | `umt5_xxl_fp8_e4m3fn_scaled.safetensors` (optional, video) | Comfy-Org/Wan_2.1_ComfyUI_repackaged | `text_encoders` |
-   | `wan2.2_vae.safetensors` (optional, video) | Comfy-Org/Wan_2.2_ComfyUI_Repackaged | `vae` |
-   | `4x-UltraSharp.pth` or `RealESRGAN_x4plus.pth` (optional) | any ESRGAN model | `upscale_models` |
+Start **EmberStudio.exe** and open **Setup** (the download icon in the left rail).
+It detects your GPU and free disk space, recommends a model size, and installs:
 
-   Which image model to choose: up to 8 GB VRAM: Q4_K_M; 8-12 GB: Q5_K_M or Q6_K;
-   12-16 GB: Q8_0 or FP8; 24 GB+: BF16. When several are present, Ember picks
-   by your GPU's VRAM (set one explicitly in Settings > Models).
-4. **Prompt enhancer (optional).** Install Ollama and pull a chat model, for
-   example an "abliterated" (uncensored) Qwen or Llama model, or load one in
-   LM Studio and start its local server. Ember uses the first loaded model
-   unless you name one. Without a server, an offline enhancer is used.
-5. Start **EmberStudio.exe**, open **Settings > Check setup**: it lists any missing
-   node or model file and says where it goes.
+| Component | What | Size |
+| --- | --- | --- |
+| ComfyUI portable (NVIDIA or AMD build, latest release) + 7-Zip extractor | the local engine | 2.1 GB download |
+| ComfyUI-GGUF custom node + `gguf` Python package | loads .gguf models | small |
+| Qwen-Image-2.1 Omni Uncensored GGUF (Q4_K_M / Q5_K_M / Q6_K / Q8_0 / BF16) | text to image, editing | 4.5-14.2 GB |
+| `qwen3vl_8b_int8_convrot.safetensors` | text encoder | 9.4 GB |
+| `qwen_image_2.1_vae_bf16.safetensors` | VAE | 0.7 GB |
+| `chatrlabs-omni-turbo-4step-fp32.safetensors` | Turbo LoRA (optional) | 0.7 GB |
+| `4x-UltraSharp.pth` | AI upscaler (optional) | 67 MB |
+| Wan 2.2 TI2V 5B + umt5 encoder + Wan VAE | video (optional, off by default) | 18 GB |
+| Ollama + an abliterated (uncensored) chat model | prompt enhancer (optional) | 1.7 GB + 2-5 GB |
+
+Model sizes by VRAM: under 10 GB Q4_K_M, 10-12 GB Q5_K_M, 12-14 GB Q6_K, 14 GB+ Q8_0.
+
+- Downloads **resume**: Pause, close the app or lose the connection, then press
+  Resume. Every model file is checked against the SHA-256 published on Hugging Face.
+- Choose **My ComfyUI folder** to add the models to a ComfyUI you already have
+  (any OS); the portable download is Windows only.
+- When setup finishes, Ember Studio starts ComfyUI (and Ollama) in the background
+  and stops them when you close it. Turn that off under Setup > Running services.
+  ComfyUI's log is in `StudioData/logs/comfy.log`.
+- With no supported GPU, ComfyUI is started with `--cpu` (works, but very slow).
+
+After setup everything is offline.
+
+### Manual
+
+1. **ComfyUI 0.39 or newer** (the portable Windows build works well); it listens on
+   `http://127.0.0.1:8188`.
+2. **For .gguf models**, install the *ComfyUI-GGUF* custom node into `ComfyUI/custom_nodes`.
+3. **Put the files from the table above** into `ComfyUI/models/diffusion_models`,
+   `text_encoders`, `vae`, `loras` and `upscale_models`. Sources:
+   chatrlabs/Qwen-Image-2.1-Uncensored-Omni-Quantized (image model, Turbo LoRA),
+   Comfy-Org/Qwen-Image-2.1 (`text_encoders/`, `vae/`), Comfy-Org/Wan-2.2
+   (`split_files/...`, video), Kim2091/UltraSharp (upscaler).
+4. **Prompt enhancer (optional):** any local OpenAI-compatible server (Ollama,
+   LM Studio, llama.cpp). Without one, an offline enhancer is used.
+5. Open **Settings > Check setup**: it lists any missing node or model file.
 
 Everything is then offline. Ember never contacts the internet; the UI, fonts and
 icons are bundled and the server only accepts requests addressed to

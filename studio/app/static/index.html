@@ -37,6 +37,7 @@
     <button class="rail-btn" data-view="editor" aria-label="Editor" title="Editor"><span data-icon="pencil"></span></button>
     <button class="rail-btn" data-view="collections" aria-label="Collections" title="Collections"><span data-icon="star"></span></button>
     <div class="rail-spacer"></div>
+    <button class="rail-btn" data-view="setup" aria-label="Setup and downloads" title="Setup and downloads"><span data-icon="download"></span><i class="rail-dot" id="setupDot" hidden></i></button>
     <button class="rail-btn" data-view="settings" aria-label="Settings" title="Settings"><span data-icon="settings"></span></button>
   </nav>
 
@@ -401,6 +402,50 @@
     </section>
 
     <!-- ===================== SETTINGS ===================== -->
+    <section class="view view-setup" data-view="setup" aria-label="Setup" hidden>
+      <header class="view-head"><h1>Setup</h1><span class="muted">Downloads and installs everything, then runs it on this PC. Nothing leaves your computer after this.</span></header>
+      <div class="setup-grid">
+        <div class="set-col">
+          <div class="set-card hw-card" id="hwCard" aria-live="polite">
+            <h2>This PC</h2>
+            <div class="hw-rows" id="hwRows"><p class="muted small">Checking hardware...</p></div>
+          </div>
+          <div class="set-card">
+            <h2>Where to install <small>About 20 GB for images, 38 GB with video.</small></h2>
+            <div class="seg seg-col" role="radiogroup" aria-label="Install location">
+              <label><input type="radio" name="loc" value="new" checked><span>New portable ComfyUI in Ember Studio's folder</span></label>
+              <label><input type="radio" name="loc" value="own"><span>My ComfyUI folder (add the models to it)</span></label>
+            </div>
+            <label class="field" id="ownDirField" hidden><span>ComfyUI folder <small>e.g. C:\AI\ComfyUI_windows_portable</small></span><input id="ownDir" type="text" spellcheck="false" placeholder="C:\AI\ComfyUI_windows_portable"></label>
+            <p class="muted small" id="locHint"></p>
+          </div>
+          <div class="set-card">
+            <h2>Running services</h2>
+            <div class="svc-rows" id="svcRows"></div>
+            <label class="switch"><input type="checkbox" id="autoStart"><span class="track" aria-hidden="true"></span><span>Start ComfyUI and the enhancer with Ember Studio</span></label>
+          </div>
+        </div>
+        <div class="set-card comp-card">
+          <h2>What to download <small>Checked files are verified against the checksums published on Hugging Face.</small></h2>
+          <label class="field"><span>Image model quality</span><select id="quantSel"></select></label>
+          <div class="comp-list" id="compList" role="group" aria-label="Components"></div>
+          <div class="install-dock">
+          <div class="install-progress" id="instProg" hidden>
+            <div class="ip-head"><strong id="ipStep">Starting...</strong><span class="muted small" id="ipNums"></span></div>
+            <div class="bar" role="progressbar" aria-labelledby="ipStep" aria-valuemin="0" aria-valuemax="100" id="ipBar"><i></i></div>
+            <p class="ip-error" id="ipError" role="alert" hidden></p>
+            <details class="ip-log"><summary>Details</summary><pre id="ipLog"></pre></details>
+          </div>
+          <div class="install-foot">
+            <span class="muted small" id="instTotal"></span>
+            <button type="button" class="btn ghost" id="instCancel" hidden>Pause</button>
+            <button type="button" class="btn primary" id="instGo"><span data-icon="download"></span><span class="lbl">Install</span></button>
+          </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="view view-settings" data-view="settings" aria-label="Settings" hidden>
       <header class="view-head"><h1>Settings</h1><span class="muted" data-bind="version"></span></header>
       <form class="settings" id="settingsForm" autocomplete="off" novalidate>

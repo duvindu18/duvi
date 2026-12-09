@@ -47,6 +47,12 @@ DEFAULTS: dict = {
     # can be tried on any PC.
     "engine": "comfyui",
     "comfy_url": "http://127.0.0.1:8188",
+    # ComfyUI folder that Ember Studio starts by itself (set by Setup, or the
+    # user's own install). Empty = the user runs ComfyUI themselves.
+    "comfy_dir": "",
+    "comfy_autostart": True,
+    "comfy_args": "",
+    "ollama_autostart": True,
     # Qwen-Image-2.1 (files from chatrlabs/Qwen-Image-2.1-Uncensored-Omni-Quantized
     # and Comfy-Org/Qwen-Image-2.1). Empty = pick automatically.
     "image_model": "",

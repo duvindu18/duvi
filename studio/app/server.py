@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import __version__, comfy, config, enhancer, imaging
+from . import __version__, comfy, config, enhancer, imaging, installer
 from .engine import STYLES, Engine, UserError
 from .store import IMAGE_EXT, Gallery, Presets
 
@@ -86,20 +86,49 @@ class FavReq(BaseModel):
     favorite: bool
 
 
+class InstallReq(BaseModel):
+    components: list[str]
+    quant: str = ""
+    package: str = ""
+    comfy_dir: str = Field("", max_length=400)
+    enhancer_model: str = ""
+
+
 def create_app() -> FastAPI:
     settings = config.Settings()
     gallery = Gallery()
     presets = Presets()
     engine = Engine(settings, gallery)
+    services = installer.Services(settings)
+    inst = installer.Installer(settings)
+    inst.services = services
+
+    def after_install(done: list[str]) -> None:
+        # New custom nodes need a ComfyUI restart; new model files are picked up live.
+        engine.forget_comfy_cache()
+        if not settings.get("comfy_dir"):
+            return
+        if services.owns("comfy") and "gguf_node" in done:
+            services.restart_comfy()
+        else:
+            services.start_comfy()
+
+    inst.on_finished = after_install
 
     @asynccontextmanager
     async def lifespan(_app):
+        if os.environ.get("EMBER_NO_AUTOSTART") != "1":
+            services.autostart()
         yield
+        inst.cancel()
         engine.shutdown()
+        services.shutdown()
 
     app = FastAPI(title="Ember Studio", version=__version__, docs_url=None, redoc_url=None,
                   lifespan=lifespan)
     app.state.engine = engine
+    app.state.setup = inst
+    app.state.services = services
 
     @app.middleware("http")
     async def local_only(request: Request, call_next):
@@ -133,6 +162,8 @@ def create_app() -> FastAPI:
         engine_name = settings.get("engine")
         info = {"version": __version__, "engine": engine_name, "data_dir": str(config.data_dir())}
         info["comfy"] = engine.comfy_status() if engine_name == "comfyui" else {"ok": None}
+        info["services"] = services.public()
+        info["setup"] = {"status": inst.public()["status"], "configured": bool(settings.get("comfy_dir"))}
         return info
 
     @app.get("/api/meta")
@@ -304,6 +335,45 @@ def create_app() -> FastAPI:
         except Exception as exc:
             raise HTTPException(500, f"Could not open {folder}: {exc}")
         return {"ok": True, "path": folder}
+
+    # -- automatic setup ------------------------------------------------------ #
+
+    @app.get("/api/install")
+    def install_plan(quant: str = "", package: str = "", enhancer_model: str = ""):
+        plan = inst.plan(quant or None, package or None, enhancer_model or None)
+        plan["services"] = services.public()
+        return plan
+
+    @app.get("/api/install/state")
+    def install_state():
+        return inst.public() | {"services": services.public()}
+
+    @app.post("/api/install")
+    def install_start(req: InstallReq):
+        try:
+            return inst.start(req.components, req.quant, req.package, req.comfy_dir, req.enhancer_model)
+        except installer.SetupError as exc:
+            raise HTTPException(400, str(exc))
+
+    @app.post("/api/install/cancel")
+    def install_cancel():
+        return {"ok": inst.cancel()}
+
+    @app.post("/api/services/{name}/{action}")
+    def service_action(name: str, action: str):
+        if name == "comfy" and action == "start":
+            ok = services.start_comfy()
+        elif name == "comfy" and action == "restart":
+            ok = services.restart_comfy()
+        elif name == "comfy" and action == "stop":
+            services.stop("comfy")
+            ok = True
+        elif name == "ollama" and action == "start":
+            ok = services.start_ollama()
+        else:
+            raise HTTPException(404, "Unknown service action.")
+        engine.forget_comfy_cache()
+        return {"ok": ok, "services": services.public()}
 
     # -- presets ------------------------------------------------------------ #
 

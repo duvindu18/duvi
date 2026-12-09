@@ -255,3 +255,12 @@ class FakeComfy:
     @property
     def url(self) -> str:
         return f"http://127.0.0.1:{self.port}"
+
+
+if __name__ == "__main__":  # used as a stand-in ComfyUI main.py by the setup tests
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--port", type=int, default=8188)
+    ap.add_argument("--listen", default="127.0.0.1")
+    args, _unknown = ap.parse_known_args()
+    uvicorn.run(FakeComfy().app, host=args.listen, port=args.port, log_level="error")

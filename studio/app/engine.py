@@ -135,6 +135,10 @@ class Engine:
             self._client_url = url
         return self._client
 
+    def forget_comfy_cache(self) -> None:
+        if self._client is not None:
+            self._client._info.clear()
+
     def comfy_status(self) -> dict:
         try:
             stats = self.client().ping()
@@ -167,7 +171,8 @@ class Engine:
         if matches:
             return matches[0]
         if required:
-            raise UserError(f"No {key.replace('_', ' ')} found. Put {MODEL_HELP[key]}, then press Refresh in ComfyUI or restart it.")
+            raise UserError(f"No {key.replace('_', ' ')} found. Open Setup (download icon) to install it automatically, "
+                            f"or put {MODEL_HELP[key]} and restart ComfyUI.")
         return ""
 
     def _vram_gb(self) -> float:
