@@ -115,6 +115,10 @@ jobs:
           if ($up.picked -ne "4x-UltraSharp.pth") { throw "Ember does not see the upscaler: $($up | ConvertTo-Json -Compress)" }
           $ggufNode = $rep.nodes | Where-Object { $_.name -eq "UnetLoaderGGUF" }
           if (-not $ggufNode.ok) { throw "Ember does not see the GGUF node" }
+          $loader = "$env:EMBER_DATA_DIR\ComfyUI_windows_portable\ComfyUI\custom_nodes\ComfyUI-GGUF\loader.py"
+          $line = Select-String -Path $loader -Pattern "^IMG_ARCH_LIST"
+          Write-Host "ComfyUI-GGUF: $($line.Line)"
+          if ($line.Line -notmatch '"qwen_image21"') { throw "ComfyUI-GGUF was not patched for qwen_image21" }
           $qwen = Invoke-RestMethod http://127.0.0.1:8188/object_info/TextEncodeQwenImage21
           if (-not $qwen.TextEncodeQwenImage21) { throw "this ComfyUI has no Qwen-Image-2.1 nodes" }
           $status = Invoke-RestMethod "$api/status"

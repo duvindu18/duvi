@@ -325,3 +325,53 @@ def test_cancel_and_disk_space(make_setup_client, tmp_path, server, monkeypatch)
     monkeypatch.setattr(installer.shutil, "disk_usage", lambda p: type("U", (), {"free": 1000})())
     r = c.post("/api/install", json={"components": ["text_encoder"]})
     assert r.status_code == 400 and "disk space" in r.json()["detail"]
+
+
+# The IMG_ARCH_LIST line exactly as in ComfyUI-GGUF main (loader.py), which
+# does not know the 'qwen_image21' arch the chatrlabs GGUF files declare.
+GGUF_LOADER = '''import gguf
+IMG_ARCH_LIST = {"flux", "sd1", "sdxl", "sd3", "aura", "hidream", "cosmos", "ltxv", "hyvid", "wan", "lumina2", "qwen_image"}
+TXT_ARCH_LIST = {"t5", "t5encoder", "llama", "qwen2vl", "qwen3", "qwen3vl", "gemma3"}
+'''
+
+
+def test_patch_gguf_node(tmp_path):
+    comfy = fake_comfy_dir(tmp_path / "P")
+    assert installer.patch_gguf_node(comfy) == "missing"
+    node = comfy / "custom_nodes" / "ComfyUI-GGUF"
+    node.mkdir()
+    (node / "loader.py").write_bytes(GGUF_LOADER.replace("\n", "\r\n").encode())
+    assert installer.patch_gguf_node(comfy) == "patched"
+    text = (node / "loader.py").read_bytes().decode()
+    assert '"lumina2", "qwen_image", "qwen_image21"}\r\n' in text   # line endings kept
+    assert text.count("qwen_image21") == 1 and "TXT_ARCH_LIST" in text
+    ns: dict = {}
+    exec(text.replace("import gguf", ""), ns)
+    assert "qwen_image21" in ns["IMG_ARCH_LIST"] and "qwen_image" in ns["IMG_ARCH_LIST"]
+    assert installer.patch_gguf_node(comfy) == "ok"   # idempotent
+
+
+def test_gguf_arch_error_is_fixed_automatically(make_setup_client, tmp_path):
+    from fake_comfy import FakeComfy
+    fake = FakeComfy(fail_node="UnetLoaderGGUF",
+                     fail_message="Unexpected architecture type in GGUF file: 'qwen_image21'").start()
+    try:
+        c = make_setup_client()
+        own = tmp_path / "Own"
+        comfy = fake_comfy_dir(own)
+        node = comfy / "custom_nodes" / "ComfyUI-GGUF"
+        node.mkdir()
+        (node / "loader.py").write_text(GGUF_LOADER, "utf-8")
+        c.post("/api/settings", json={"engine": "comfyui", "comfy_url": fake.url, "comfy_dir": str(own)})
+        job = c.post("/api/generate/image", json={"prompt": "a lighthouse"}).json()
+        end = time.time() + 20
+        while time.time() < end:
+            j = c.get(f"/api/jobs/{job['id']}").json()
+            if j["status"] not in ("queued", "running"):
+                break
+            time.sleep(0.1)
+        assert j["status"] == "error"
+        assert "fixed it" in j["error"] and "restart ComfyUI" in j["error"]
+        assert "qwen_image21" in (node / "loader.py").read_text("utf-8")
+    finally:
+        fake.stop()

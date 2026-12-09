@@ -5,6 +5,7 @@ import os
 from contextlib import asynccontextmanager
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
@@ -114,6 +115,24 @@ def create_app() -> FastAPI:
             services.start_comfy()
 
     inst.on_finished = after_install
+
+    def fix_gguf_arch(message: str) -> str:
+        # Older ComfyUI-GGUF releases refuse 'qwen_image21' files: patch and restart.
+        root = settings.get("comfy_dir")
+        comfy_dir = installer.find_comfy(Path(root)) if root else None
+        state = installer.patch_gguf_node(comfy_dir) if comfy_dir else "missing"
+        if state == "missing":
+            return (message + " - Your ComfyUI-GGUF node is too old for Qwen-Image-2.1. Open Setup > My ComfyUI folder "
+                    "and pick your ComfyUI so Ember Studio can fix it, or add \"qwen_image21\" to IMG_ARCH_LIST in "
+                    "custom_nodes/ComfyUI-GGUF/loader.py and restart ComfyUI.")
+        if services.owns("comfy"):
+            threading.Thread(target=services.restart_comfy, daemon=True).start()
+            return ("ComfyUI-GGUF did not know Qwen-Image-2.1 yet. Ember Studio fixed it and is restarting "
+                    "ComfyUI: press Generate again in about a minute.")
+        return ("ComfyUI-GGUF did not know Qwen-Image-2.1 yet. Ember Studio fixed it: restart ComfyUI "
+                "(close its window and start it again), then press Generate again.")
+
+    engine.on_gguf_arch_error = fix_gguf_arch
 
     @asynccontextmanager
     async def lifespan(_app):

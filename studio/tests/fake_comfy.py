@@ -74,9 +74,11 @@ def node_defs(gguf_unet: list[str]) -> dict:
 
 
 class FakeComfy:
-    def __init__(self, *, missing: set[str] | None = None, fail_node: str | None = None) -> None:
+    def __init__(self, *, missing: set[str] | None = None, fail_node: str | None = None,
+                 fail_message: str = "CUDA out of memory.") -> None:
         self.missing = missing or set()
         self.fail_node = fail_node
+        self.fail_message = fail_message
         self.prompts: list[dict] = []
         self.uploads: dict[str, bytes] = {}
         self.history: dict[str, dict] = {}
@@ -210,7 +212,7 @@ class FakeComfy:
             await send("executing", {"node": nid})
             if self.fail_node and prompt[nid]["class_type"] == self.fail_node:
                 err = {"node_id": nid, "node_type": self.fail_node,
-                       "exception_message": "CUDA out of memory.",
+                       "exception_message": self.fail_message,
                        "exception_type": "torch.OutOfMemoryError", "prompt_id": pid}
                 self.history[pid] = {"outputs": {}, "status": {"status_str": "error", "completed": False,
                                                                "messages": [["execution_error", err]]}}

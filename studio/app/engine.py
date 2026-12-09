@@ -121,6 +121,7 @@ class Engine:
         self._client: comfy.ComfyClient | None = None
         self._client_url = ""
         self._stop = False
+        self.on_gguf_arch_error = None  # callback(message) -> message; set by the server
         self._thread = threading.Thread(target=self._worker, name="ember-worker", daemon=True)
         self._thread.start()
 
@@ -263,6 +264,11 @@ class Engine:
                 job.status, job.stage = "cancelled", "Cancelled"
             except (UserError, ComfyError, ValueError) as exc:
                 job.status, job.error, job.stage = "error", str(exc), "Failed"
+                if "Unexpected architecture type in GGUF" in job.error and self.on_gguf_arch_error:
+                    try:
+                        job.error = self.on_gguf_arch_error(job.error)
+                    except Exception:
+                        pass
             except Exception as exc:  # unexpected - keep the worker alive
                 traceback.print_exc()
                 job.status, job.stage = "error", "Failed"

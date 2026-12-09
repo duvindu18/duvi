@@ -673,6 +673,8 @@ class Installer:
             os.replace(inner, node_dir)
             shutil.rmtree(tmp, ignore_errors=True)
             archive.unlink()
+        if patch_gguf_node(comfy_dir) == "patched":
+            self._log("Added Qwen-Image-2.1 support to ComfyUI-GGUF")
         python = find_python(comfy_dir)
         if python is None:
             self._log("Could not find ComfyUI's Python: run 'pip install gguf' for it yourself.")
@@ -758,6 +760,57 @@ class Installer:
             self.on_finished(done_ids)
 
 
+# Model types the chatrlabs GGUF files declare that released ComfyUI-GGUF
+# versions may not list yet. ComfyUI itself detects Qwen-Image-2.1 from the
+# tensor names, so the node only needs to let the file through.
+GGUF_EXTRA_ARCHES = ("qwen_image21",)
+
+
+def gguf_loaders(comfy_dir: Path) -> list[Path]:
+    nodes = Path(comfy_dir) / "custom_nodes"
+    if not nodes.is_dir():
+        return []
+    out = []
+    for loader in nodes.glob("*/loader.py"):
+        try:
+            if "IMG_ARCH_LIST" in loader.read_text("utf-8", errors="replace"):
+                out.append(loader)
+        except OSError:
+            continue
+    return out
+
+
+def patch_gguf_node(comfy_dir: Path) -> str:
+    """Let ComfyUI-GGUF load Qwen-Image-2.1 GGUFs.
+
+    Returns "patched" (changed now - ComfyUI must restart), "ok" (already fine)
+    or "missing" (no ComfyUI-GGUF found)."""
+    loaders = gguf_loaders(comfy_dir)
+    if not loaders:
+        return "missing"
+    result = "ok"
+    for loader in loaders:
+        with loader.open("r", encoding="utf-8", newline="") as fh:
+            text = fh.read()
+        m = re.search(r"IMG_ARCH_LIST\s*=\s*\{([^}]*)\}", text)
+        if not m:
+            continue
+        listed = set(re.findall(r"[\"']([^\"']+)[\"']", m.group(1)))
+        missing = [a for a in GGUF_EXTRA_ARCHES if a not in listed]
+        if not missing:
+            continue
+        body = m.group(1).rstrip()
+        sep = "" if not body.strip() or body.endswith(",") else ", "
+        new = m.group(0)[: m.start(1) - m.start(0)] + body + sep + ", ".join(f'"{a}"' for a in missing) + "}"
+        text = text[: m.start()] + new + text[m.end():]
+        tmp = loader.with_suffix(".py.tmp")
+        with tmp.open("w", encoding="utf-8", newline="") as fh:
+            fh.write(text)
+        os.replace(tmp, loader)
+        result = "patched"
+    return result
+
+
 def _ping(client: httpx.Client, url: str) -> bool:
     try:
         return client.get(url, timeout=3.0).status_code == 200
@@ -820,6 +873,7 @@ class Services:
                 if comfy_dir is None:
                     self.state["comfy"], self.state["comfy_error"] = "missing", "ComfyUI is not installed."
                     return False
+                patch_gguf_node(comfy_dir)
                 python = find_python(comfy_dir)
                 if python is None:
                     self.state["comfy"], self.state["comfy_error"] = "error", "No Python found for ComfyUI."
