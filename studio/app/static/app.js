@@ -177,7 +177,7 @@ function setView(view, { focus = false } = {}) {
   $$(".tab").forEach((t) => t.setAttribute("aria-selected", String(view === "studio" && t.dataset.mode === state.mode)));
   if (view === "library") renderLibrary();
   if (view === "collections") renderCollections();
-  if (view === "settings") loadSettings();
+  if (view === "settings") { loadSettings(); Remote.load(); }
   if (view === "setup") Setup.load();
   if (view === "editor") Editor.fit();
   if (focus) $("#main").focus({ preventScroll: true });
@@ -219,7 +219,9 @@ async function refreshStatus() {
     else { pill.classList.add("bad"); label = "ComfyUI offline"; }
     pill.querySelector(".label").textContent = label;
     pill.title = s.engine === "comfyui" && !s.comfy.ok ? (s.setup && !s.setup.configured ? "Open Setup to download and install the models" : s.comfy.error) : `${label} - open Settings`;
-    $("#setupDot").hidden = !(s.setup && (s.setup.status === "running" || (s.engine === "comfyui" && !s.comfy.ok && !s.setup.configured)));
+    document.body.classList.toggle("phone", !!s.phone);
+    if (s.phone && ["setup", "settings"].includes(state.view)) setView("studio");
+    $("#setupDot").hidden = s.phone || !(s.setup && (s.setup.status === "running" || (s.engine === "comfyui" && !s.comfy.ok && !s.setup.configured)));
     $$('[data-bind="version"]').forEach((e) => (e.textContent = `v${s.version}`));
     $$('[data-bind="dataDir"]').forEach((e) => (e.textContent = s.data_dir));
     renderStatusTile();
@@ -425,7 +427,11 @@ async function submitJob(kind, btn) {
     renderStage(); renderStatusTile(); updateGenerateButtons();
     pollJobs();
     persist();
+    // One-column layout (phones): the result is below the form, so show it.
+    if (matchMedia("(max-width: 900px)").matches) $("#preview").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (e) {
+    const onPhone = state.status && state.status.phone;
+    if (onPhone) { toast(e.message, "error"); return; }
     toast(e.message, "error", /ComfyUI|model|Settings/i.test(e.message) ? { action: { label: "Settings", run: () => setView("settings") } } : {});
   } finally { btn && (btn.disabled = false); }
 }
@@ -1277,9 +1283,11 @@ function bind() {
   $$("[data-view-link]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.viewLink)));
   $("#enginePill").addEventListener("click", () => {
     const st = state.status;
+    if (st && st.phone) return;
     setView(st && st.engine === "comfyui" && !st.comfy.ok && st.setup && !st.setup.configured ? "setup" : "settings");
   });
   Setup.bind();
+  Remote.bind();
   $$(".tool-seg > button").forEach((b) => b.addEventListener("click", () => setTool(b.dataset.tool)));
 
   // forms
@@ -1654,6 +1662,38 @@ const Setup = {
   },
 };
 
+/* ------------------------------------------------------------------ phone access */
+const Remote = {
+  info: null,
+  bind() {
+    $("#remoteOn").addEventListener("change", (e) => this.set({ enabled: e.target.checked }));
+    $("#remoteReset").addEventListener("click", () => this.set({ reset: true }, "New link made. Phones need to scan the new code."));
+    $("#remoteCopy").addEventListener("click", () => { if (this.info && this.info.urls[0]) copyText(this.info.urls[0]).then(() => toast("Link copied", "ok")); });
+  },
+  async load() {
+    try { this.render(await api("/api/remote")); } catch { /* phone or engine stopped */ }
+  },
+  async set(body, msg) {
+    try {
+      this.render(await api("/api/remote", { body }));
+      if (msg) toast(msg, "ok");
+      else if (body.enabled) toast(this.info.running ? "Phone access on" : "Phone access could not start", this.info.running ? "ok" : "error");
+    } catch (e) { toast(e.message, "error"); }
+  },
+  render(info) {
+    this.info = info;
+    $("#remoteOn").checked = !!info.enabled;
+    const show = info.enabled && info.running;
+    $("#remoteBox").hidden = !show;
+    $("#remoteQr").innerHTML = info.qr || "";
+    $("#remoteUrl").textContent = info.urls[0] || "";
+    const err = info.enabled && !info.running ? info.error || "Phone access could not start."
+      : show && !info.urls.length ? "This PC has no Wi-Fi or network address right now." : "";
+    $("#remoteErr").hidden = !err;
+    $("#remoteErr").textContent = err;
+  },
+};
+
 async function init() {
   bind();
   Mask.init();
@@ -1679,7 +1719,9 @@ async function init() {
   setMode(["image", "video", "tools"].includes(saved.mode) ? saved.mode : "image");
   setView(saved.view || "studio");
   const s = await refreshStatus();
-  if (s && s.engine === "comfyui" && !s.comfy.ok && s.services && s.services.comfy === "starting") {
+  if (s && s.phone) {
+    if (s.engine === "comfyui" && !s.comfy.ok) toast("The engine on your PC isn't ready yet. Check Ember Studio on the PC.", "warn", { timeout: 9000 });
+  } else if (s && s.engine === "comfyui" && !s.comfy.ok && s.services && s.services.comfy === "starting") {
     toast("ComfyUI is starting in the background. Generate is ready in a minute.", "info", { timeout: 8000 });
   } else if (s && s.engine === "comfyui" && !s.comfy.ok && s.setup && !s.setup.configured) {
     toast("The models aren't installed yet. Setup downloads and installs everything for you.", "warn", { timeout: 15000, action: { label: "Open Setup", run: () => setView("setup", { focus: true }) } });

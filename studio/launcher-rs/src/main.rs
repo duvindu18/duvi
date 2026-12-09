@@ -42,6 +42,11 @@ fn run() -> Result<(), String> {
 
     // Already running? Just open another window onto it.
     for port in FIRST_PORT..FIRST_PORT + 40 {
+        // A port we can bind has nothing listening: skip the (slow on
+        // Windows) connection attempt.
+        if TcpListener::bind(("127.0.0.1", port)).is_ok() {
+            continue;
+        }
         if is_ember(port) {
             #[cfg(windows)]
             if native_ok {

@@ -485,6 +485,27 @@
           <label class="field"><span>API key <small>(only if your server needs one)</small></span><input name="llm_api_key" type="password" autocomplete="off"></label>
           <div class="btn-row"><button type="button" class="btn ghost sm" data-action="test-llm">Test connection</button><span class="muted small" id="llmResult" aria-live="polite"></span></div>
         </div>
+        <div class="set-card">
+          <h2>Phone access <small>Use Ember Studio from your phone's browser on the same Wi-Fi. Images are still made on this PC.</small></h2>
+          <label class="switch"><input type="checkbox" id="remoteOn"><span class="track" aria-hidden="true"></span><span>Allow my phone to connect</span></label>
+          <div class="remote-box" id="remoteBox" hidden>
+            <div class="qr" id="remoteQr" role="img" aria-label="QR code with the phone link"></div>
+            <div class="remote-text">
+              <ol class="small">
+                <li>Connect the phone to the same Wi-Fi as this PC.</li>
+                <li>Scan the code with the phone camera and open the link.</li>
+                <li>Optional: in Chrome, menu &gt; <b>Add to Home screen</b>.</li>
+              </ol>
+              <code class="remote-url" id="remoteUrl"></code>
+              <div class="btn-row">
+                <button type="button" class="btn ghost sm" id="remoteCopy"><span data-icon="copy"></span>Copy link</button>
+                <button type="button" class="btn ghost sm" id="remoteReset" title="Disconnects phones that used the old link">New link</button>
+              </div>
+              <p class="muted small">If Windows asks about the firewall, allow <b>Private networks</b>. Phones can create and browse, but cannot change settings or install anything.</p>
+            </div>
+          </div>
+          <p class="small remote-err" id="remoteErr" hidden></p>
+        </div>
         <div class="settings-save"><span class="muted small" id="saveState" aria-live="polite"></span><button type="submit" class="btn primary">Save settings</button></div>
       </form>
     </section>

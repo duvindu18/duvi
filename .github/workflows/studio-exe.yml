@@ -70,45 +70,64 @@ jobs:
 
       - name: Native window test (EmberStudio.exe opens its own WebView2 window, no browser)
         shell: pwsh
-        timeout-minutes: 10
+        timeout-minutes: 8
         run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Shot($name) {
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("$env:RUNNER_TEMP\shots\$name.png"); $g.Dispose(); $bmp.Dispose()
+          }
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\shots" | Out-Null
+          Write-Host "WebView2: $((Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' -ErrorAction SilentlyContinue).pv)"
           $before = @(Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Select-Object -ExpandProperty ProcessId)
           $p = Start-Process -FilePath "dist\EmberStudio.exe" -PassThru
           $title = ""
-          for ($i = 0; $i -lt 120; $i++) {
+          for ($i = 0; $i -lt 90; $i++) {
             Start-Sleep 1
-            $title = (Get-Process -Id $p.Id -ErrorAction SilentlyContinue).MainWindowTitle
+            $proc = Get-Process -Id $p.Id -ErrorAction SilentlyContinue
+            if (-not $proc) { throw "EmberStudio.exe exited (code $($p.ExitCode))" }
+            $title = $proc.MainWindowTitle
+            if ($i % 10 -eq 0) { Write-Host "  ${i}s window title: '$title'" }
             if ($title -eq "Ember Studio") { break }
           }
-          if ($title -ne "Ember Studio") { throw "no 'Ember Studio' window from EmberStudio.exe (title: '$title')" }
+          Shot "1-window"
+          if ($title -ne "Ember Studio") { Get-Content dist\StudioData\engine.log -Tail 30 -ErrorAction SilentlyContinue; throw "no 'Ember Studio' window (title: '$title')" }
           $port = $null
-          for ($i = 0; $i -lt 150 -and -not $port; $i++) {
-            foreach ($cand in 7860..7899) {
-              try { $s = Invoke-RestMethod "http://127.0.0.1:$cand/api/status" -TimeoutSec 1; if ($s.engine) { $port = $cand; break } } catch {}
-            }
-            if (-not $port) { Start-Sleep 1 }
+          for ($i = 0; $i -lt 120 -and -not $port; $i++) {
+            $l = Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -ge 7860 -and $_.LocalPort -le 7899 } | Select-Object -First 1
+            if ($l) { $port = $l.LocalPort } else { Start-Sleep 1 }
           }
-          if (-not $port) { throw "engine never answered" }
+          if (-not $port) { Get-Content dist\StudioData\engine.log -Tail 30; throw "engine never listened" }
+          Write-Host "engine on port $port"
           $loaded = $null
-          for ($i = 0; $i -lt 60; $i++) {
-            $s = Invoke-RestMethod "http://127.0.0.1:$port/api/status"
-            if ($s.ui_loaded_at) { $loaded = $s.ui_loaded_at; break }
+          for ($i = 0; $i -lt 90; $i++) {
+            try { $s = Invoke-RestMethod "http://127.0.0.1:$port/api/status" -TimeoutSec 5; if ($s.ui_loaded_at) { $loaded = $s.ui_loaded_at; break } } catch {}
             Start-Sleep 1
           }
+          Start-Sleep 3
+          Shot "2-ui"
           if (-not $loaded) { throw "the window never loaded the UI" }
           $wv = @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'")
           Write-Host "Window '$title' on port $port, UI loaded, $($wv.Count) WebView2 processes"
           if ($wv.Count -eq 0) { throw "no WebView2 process" }
           $browsers = @(Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $before -notcontains $_.ProcessId })
           if ($browsers.Count -gt 0) { throw "a browser was opened: $($browsers.CommandLine -join ' | ')" }
-          # Closing the window must stop the app and the engine.
           $null = $p.CloseMainWindow()
           if (-not $p.WaitForExit(20000)) { throw "EmberStudio.exe did not exit after closing its window" }
           Start-Sleep 2
           $alive = $true
-          try { Invoke-RestMethod "http://127.0.0.1:$port/api/status" -TimeoutSec 2 | Out-Null } catch { $alive = $false }
+          try { Invoke-RestMethod "http://127.0.0.1:$port/api/status" -TimeoutSec 3 | Out-Null } catch { $alive = $false }
           if ($alive) { throw "engine still running after the window was closed" }
           Write-Host "Native window OK: opens, loads the UI, no browser, closes cleanly"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: window-screenshots
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4
         with:

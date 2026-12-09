@@ -73,6 +73,9 @@ DEFAULTS: dict = {
     "llm_model": "",
     "llm_api_key": "",
     "llm_temperature": 0.8,
+    # Phone access over the local network (off by default).
+    "remote_enabled": False,
+    "remote_token": "",
 }
 
 # Settings a client may change, with their types.

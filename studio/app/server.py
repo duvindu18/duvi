@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 from contextlib import asynccontextmanager
+import hmac
 import subprocess
 import sys
 import threading
@@ -10,11 +11,11 @@ import time
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import __version__, comfy, config, enhancer, imaging, installer
+from . import __version__, comfy, config, enhancer, imaging, installer, remote
 from .engine import STYLES, Engine, UserError
 from .store import IMAGE_EXT, Gallery, Presets
 
@@ -88,6 +89,18 @@ class FavReq(BaseModel):
     favorite: bool
 
 
+class RemoteReq(BaseModel):
+    enabled: bool | None = None
+    reset: bool = False
+
+
+PHONE_LOCKED = """<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ember Studio</title><style>body{background:#121212;color:#f4f1ee;font-family:system-ui,sans-serif;
+display:grid;place-items:center;min-height:100vh;margin:0;padding:24px;box-sizing:border-box;text-align:center}
+p{color:#8f8a85;max-width:340px}</style></head><body><div><h1>Ember Studio</h1>
+<p>__MSG__</p></div></body></html>"""
+
+
 class InstallReq(BaseModel):
     components: list[str]
     quant: str = ""
@@ -139,7 +152,10 @@ def create_app() -> FastAPI:
     async def lifespan(_app):
         if os.environ.get("EMBER_NO_AUTOSTART") != "1":
             services.autostart()
+            if settings.get("remote_enabled"):
+                start_lan()
         yield
+        lan.stop()
         inst.cancel()
         engine.shutdown()
         services.shutdown()
@@ -150,18 +166,57 @@ def create_app() -> FastAPI:
     app.state.setup = inst
     app.state.services = services
 
+    lan = remote.LanServer(app)
+    app.state.lan = lan
+
+    def start_lan() -> bool:
+        if not settings.get("remote_token"):
+            settings.update({"remote_token": remote.new_token()})
+        return lan.start()
+
+    def phone_page(message: str, status: int = 403) -> HTMLResponse:
+        return HTMLResponse(PHONE_LOCKED.replace("__MSG__", message), status_code=status)
+
     @app.middleware("http")
     async def local_only(request: Request, call_next):
-        # DNS-rebinding guard: only answer requests addressed to this machine.
-        host = (request.headers.get("host") or "").split(":")[0].lower()
-        if host not in ("127.0.0.1", "localhost", "testserver", "[::1]"):
-            return JSONResponse({"detail": "Forbidden host"}, status_code=403)
-        if request.method in ("POST", "PATCH", "PUT", "DELETE"):
+        client = request.client.host if request.client else ""
+        path = request.url.path
+        request.state.phone = False
+        if remote.is_loopback(client) or client == "testclient":
+            # DNS-rebinding guard: only answer requests addressed to this machine.
+            host = (request.headers.get("host") or "").split(":")[0].lower()
+            if host not in ("127.0.0.1", "localhost", "testserver", "[::1]"):
+                return JSONResponse({"detail": "Forbidden host"}, status_code=403)
+            if request.method in ("POST", "PATCH", "PUT", "DELETE"):
+                origin = request.headers.get("origin")
+                if origin and origin.split("://", 1)[-1].split(":")[0] not in ("127.0.0.1", "localhost"):
+                    return JSONResponse({"detail": "Forbidden origin"}, status_code=403)
+        else:
+            # Another device on the network (phone access).
+            token = settings.get("remote_token")
+            if not settings.get("remote_enabled") or not token:
+                return phone_page("Phone access is turned off. Turn it on in Ember Studio on your PC: Settings > Phone access.")
+            key = request.query_params.get("key")
+            if key is not None:
+                if not hmac.compare_digest(key, token):
+                    return phone_page("This link is no longer valid. Scan the QR code in Ember Studio again.", 401)
+                resp = RedirectResponse("/", status_code=303)
+                resp.set_cookie(remote.COOKIE, token, max_age=365 * 86400, httponly=True, samesite="strict")
+                return resp
+            if not hmac.compare_digest(request.cookies.get(remote.COOKIE, ""), token):
+                if path.startswith("/api/"):
+                    return JSONResponse({"detail": "Scan the QR code in Ember Studio on your PC to connect this phone."},
+                                        status_code=401)
+                return phone_page("Scan the QR code in Ember Studio on your PC (Settings > Phone access) to connect this phone.", 401)
             origin = request.headers.get("origin")
-            if origin and origin.split("://", 1)[-1].split(":")[0] not in ("127.0.0.1", "localhost"):
-                return JSONResponse({"detail": "Forbidden origin"}, status_code=403)
+            if request.method in ("POST", "PATCH", "PUT", "DELETE") and origin:
+                if origin.split("://", 1)[-1] != (request.headers.get("host") or ""):
+                    return JSONResponse({"detail": "Forbidden origin"}, status_code=403)
+            if path.startswith(remote.BLOCKED_PREFIXES) or path == "/api/settings":
+                return JSONResponse({"detail": "Only available on the PC."}, status_code=403)
+            request.state.phone = True
         response = await call_next(request)
-        if request.url.path.startswith("/api/"):
+        if path.startswith("/api/"):
             response.headers["Cache-Control"] = "no-store"
         return response
 
@@ -178,12 +233,13 @@ def create_app() -> FastAPI:
     # -- info ------------------------------------------------------------- #
 
     @app.get("/api/status")
-    def status():
+    def status(request: Request):
         engine_name = settings.get("engine")
         info = {"version": __version__, "engine": engine_name, "data_dir": str(config.data_dir())}
         info["comfy"] = engine.comfy_status() if engine_name == "comfyui" else {"ok": None}
         info["services"] = services.public()
         info["ui_loaded_at"] = getattr(app.state, "ui_loaded_at", None)
+        info["phone"] = bool(getattr(request.state, "phone", False))
         info["setup"] = {"status": inst.public()["status"], "configured": bool(settings.get("comfy_dir"))}
         return info
 
@@ -356,6 +412,31 @@ def create_app() -> FastAPI:
         except Exception as exc:
             raise HTTPException(500, f"Could not open {folder}: {exc}")
         return {"ok": True, "path": folder}
+
+    # -- phone access ------------------------------------------------------- #
+
+    def remote_info() -> dict:
+        running = lan.running
+        token = settings.get("remote_token")
+        urls = [f"http://{ip}:{lan.port}/?key={token}" for ip in remote.lan_addresses()] if running else []
+        return {"enabled": settings.get("remote_enabled"), "running": running, "port": lan.port,
+                "urls": urls, "qr": remote.qr_svg(urls[0]) if urls else "", "error": lan.error}
+
+    @app.get("/api/remote")
+    def remote_get():
+        return remote_info()
+
+    @app.post("/api/remote")
+    def remote_set(req: RemoteReq):
+        if req.reset:
+            settings.update({"remote_token": remote.new_token()})  # old links and phones stop working
+        if req.enabled is not None:
+            settings.update({"remote_enabled": req.enabled})
+            if req.enabled:
+                start_lan()
+            else:
+                lan.stop()
+        return remote_info()
 
     # -- automatic setup ------------------------------------------------------ #
 

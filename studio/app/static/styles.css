@@ -521,6 +521,15 @@ input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px 
 .install-foot .btn.primary { min-width: 150px; }
 @media (max-width: 980px) { .setup-grid { grid-template-columns: 1fr; } }
 
+.remote-box { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.qr { background: #fff; border-radius: 12px; padding: 6px; line-height: 0; flex: none; }
+.qr svg { width: 168px; height: 168px; }
+.remote-text { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 10px; }
+.remote-text ol { margin: 0; padding-left: 18px; color: var(--text-2); display: flex; flex-direction: column; gap: 3px; }
+.remote-url { font-size: 12px; background: var(--surface-2); padding: 7px 9px; border-radius: 8px; word-break: break-all; color: var(--text-2); }
+.remote-err { color: var(--danger); margin: 0; }
+body.phone .rail-btn[data-view="setup"], body.phone .rail-btn[data-view="settings"] { display: none; }
+
 /* ------------------------------------------------------------------ modal / toasts */
 .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.6); backdrop-filter: blur(4px); display: grid; place-items: center; z-index: 50; padding: 20px; animation: fade .2s; }
 @keyframes fade { from { opacity: 0; } }
@@ -574,6 +583,10 @@ input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px 
   .collections-card { grid-column: auto; }
   .cc-stack { display: none; }
   .view-studio { min-height: 0; }
+}
+@media (max-width: 600px) {
+  #imgPrompt, #vidPrompt { height: 130px; }
+  .preview { scroll-margin-top: 8px; }
 }
 @media (max-width: 900px) {
   :root { --rail: 0px; --top: 56px; }
