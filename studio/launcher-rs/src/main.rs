@@ -3,9 +3,10 @@
 //! One file, no installer: the frozen Python engine is embedded as a zip and
 //! unpacked once into %LOCALAPPDATA%\EmberStudio\engine\<hash>. On every start
 //! the launcher picks a free local port, starts the engine hidden (tied to this
-//! process with a Job Object, so it can never outlive the launcher), shows a
-//! loading page in a chromeless Edge/Chrome app window and stops the engine
-//! when that window is closed. Generated files live in StudioData next to the
+//! process with a Job Object, so it can never outlive the launcher), shows the
+//! UI in its own native window (WebView2, built into Windows 10/11) and stops
+//! the engine when that window is closed. Without WebView2 it falls back to a
+//! browser app window. Generated files live in StudioData next to the
 //! exe (portable), or in %LOCALAPPDATA% if that folder is read-only.
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
@@ -15,6 +16,9 @@ use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
+
+#[cfg(windows)]
+mod native;
 
 const ENGINE_ZIP: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/engine.zip"));
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -31,9 +35,18 @@ fn main() {
 fn run() -> Result<(), String> {
     let data = data_dir().ok_or("Could not create a data folder next to the app or in %LOCALAPPDATA%.")?;
 
+    #[cfg(windows)]
+    let native_ok = native::available();
+    #[cfg(not(windows))]
+    let native_ok = false;
+
     // Already running? Just open another window onto it.
     for port in FIRST_PORT..FIRST_PORT + 40 {
         if is_ember(port) {
+            #[cfg(windows)]
+            if native_ok {
+                return native::run(&data, port, None);
+            }
             let url = format!("http://127.0.0.1:{port}/");
             if open_window(&url, &data).is_none() {
                 open_default_browser(&url);
@@ -47,6 +60,15 @@ fn run() -> Result<(), String> {
         .ok_or("No free local port between 7860 and 7899.")?;
     let engine = engine_path()?;
     let mut child = start_engine(&engine, port, &data)?;
+    #[cfg(windows)]
+    if native_ok {
+        return native::run(&data, port, Some(child));
+    }
+    if cfg!(windows) && !native_ok {
+        info("Ember Studio normally opens in its own window, which needs the Microsoft Edge WebView2 Runtime.\n\n\
+              It is missing on this PC, so Ember Studio opens in your browser this time. Install the runtime from \
+              microsoft.com (search \"WebView2 Runtime\") to get the app window.");
+    }
     let url = format!("http://127.0.0.1:{port}/");
     let loading = write_loading_page(&data, &url)?;
 

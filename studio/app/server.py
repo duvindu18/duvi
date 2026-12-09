@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
@@ -182,6 +183,7 @@ def create_app() -> FastAPI:
         info = {"version": __version__, "engine": engine_name, "data_dir": str(config.data_dir())}
         info["comfy"] = engine.comfy_status() if engine_name == "comfyui" else {"ok": None}
         info["services"] = services.public()
+        info["ui_loaded_at"] = getattr(app.state, "ui_loaded_at", None)
         info["setup"] = {"status": inst.public()["status"], "configured": bool(settings.get("comfy_dir"))}
         return info
 
@@ -428,6 +430,7 @@ def create_app() -> FastAPI:
 
     @app.get("/")
     def index():
+        app.state.ui_loaded_at = time.time()
         return FileResponse(config.STATIC_DIR / "index.html", headers={"Cache-Control": "no-cache"})
 
     app.mount("/static", StaticFiles(directory=config.STATIC_DIR), name="static")
