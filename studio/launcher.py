@@ -36,8 +36,8 @@ def port_free(port: int) -> bool:
 def is_ember(port: int) -> bool:
     import httpx
     try:
-        r = httpx.get(f"http://127.0.0.1:{port}/api/status", timeout=1.5, trust_env=False)
-        return r.status_code == 200 and "engine" in r.json()
+        r = httpx.get(f"http://127.0.0.1:{port}/api/ping", timeout=3.0, trust_env=False)
+        return r.status_code == 200 and r.json().get("app") == "ember-studio"
     except Exception:
         return False
 

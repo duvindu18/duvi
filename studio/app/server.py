@@ -232,6 +232,11 @@ def create_app() -> FastAPI:
 
     # -- info ------------------------------------------------------------- #
 
+    @app.get("/api/ping")
+    def ping():
+        # Instant liveness check for the launcher (no network calls).
+        return {"app": "ember-studio", "engine": settings.get("engine"), "version": __version__}
+
     @app.get("/api/status")
     def status(request: Request):
         engine_name = settings.get("engine")

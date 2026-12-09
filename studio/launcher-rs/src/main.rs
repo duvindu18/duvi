@@ -271,18 +271,18 @@ fn start_engine(exe: &Path, port: u16, data: &Path) -> Result<Child, String> {
     Ok(child)
 }
 
-/// True when an Ember engine answers /api/status on this port.
+/// True when an Ember engine answers /api/ping on this port.
 fn is_ember(port: u16) -> bool {
     let addr = SocketAddr::from(([127, 0, 0, 1], port));
     let Ok(mut s) = TcpStream::connect_timeout(&addr, Duration::from_millis(300)) else { return false };
-    let _ = s.set_read_timeout(Some(Duration::from_millis(1500)));
-    let req = format!("GET /api/status HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n");
+    let _ = s.set_read_timeout(Some(Duration::from_millis(3000)));
+    let req = format!("GET /api/ping HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n");
     if s.write_all(req.as_bytes()).is_err() {
         return false;
     }
     let mut body = String::new();
     let _ = s.take(64 * 1024).read_to_string(&mut body);
-    body.starts_with("HTTP/1.1 200") && body.contains("\"engine\"")
+    body.starts_with("HTTP/1.1 200") && body.contains("\"ember-studio\"")
 }
 
 // --------------------------------------------------------------------------- window
@@ -499,7 +499,7 @@ mod tests {
                 let mut s = stream.unwrap();
                 let mut buf = [0u8; 1024];
                 let _ = s.read(&mut buf);
-                let body = if i == 0 { r#"{"engine":"demo"}"# } else { "hello" };
+                let body = if i == 0 { r#"{"app":"ember-studio","engine":"demo"}"# } else { r#"{"engine":"other"}"# };
                 let _ = write!(s, "HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{}", body.len(), body);
             }
         });

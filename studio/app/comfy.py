@@ -235,7 +235,7 @@ class ComfyClient:
         self.http.close()
 
     def ping(self) -> dict:
-        r = self.http.get("/system_stats", timeout=3.0)
+        r = self.http.get("/system_stats", timeout=httpx.Timeout(3.0, connect=0.5))
         r.raise_for_status()
         return r.json()
 

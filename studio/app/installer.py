@@ -835,6 +835,15 @@ class Services:
         return (logs / f"{name}.log").open("ab")
 
     def public(self) -> dict:
+        now = time.time()
+        cached = getattr(self, "_public_cache", None)
+        if cached and now - cached[0] < 3.0 and cached[1] == (dict(self.state), tuple(self.procs)):
+            return dict(cached[2])
+        out = self._public()
+        self._public_cache = (now, (dict(self.state), tuple(self.procs)), dict(out))
+        return out
+
+    def _public(self) -> dict:
         out = dict(self.state)
         for name, proc in list(self.procs.items()):
             if proc.poll() is not None and out.get(name) in ("running", "starting"):
@@ -975,7 +984,9 @@ class Services:
 
 
 def _ping_url(url: str) -> bool:
+    # Short connect timeout: on Windows a refused local connection can
+    # otherwise take ~2 s, and status checks run often.
     try:
-        return httpx.get(url, timeout=2.0, trust_env=False).status_code == 200
+        return httpx.get(url, timeout=httpx.Timeout(2.0, connect=0.5), trust_env=False).status_code == 200
     except httpx.HTTPError:
         return False

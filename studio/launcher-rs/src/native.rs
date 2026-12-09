@@ -39,6 +39,7 @@ pub fn run(data: &Path, port: u16, engine: Option<Child>) -> Result<(), String> 
         .with_min_inner_size(LogicalSize::new(960.0, 640.0))
         .with_theme(Some(Theme::Dark))
         .with_window_icon(icon)
+        .with_visible(false) // shown once WebView2 is ready: no white flash
         .build(&event_loop)
         .map_err(|e| format!("Could not open the window: {e}"))?;
 
@@ -68,6 +69,8 @@ pub fn run(data: &Path, port: u16, engine: Option<Child>) -> Result<(), String> 
         })
         .build(&window)
         .map_err(|e| format!("Could not start WebView2: {e}"))?;
+    window.set_visible(true);
+    window.set_focus();
 
     let engine = Arc::new(Mutex::new(engine));
     let has_engine = engine.lock().map(|e| e.is_some()).unwrap_or(false);
