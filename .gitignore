@@ -33,3 +33,4 @@ android/models/
 # Ember Studio build outputs and local data
 studio/launcher-rs/target/
 StudioData/
+studio/release/
