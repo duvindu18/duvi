@@ -1,0 +1,345 @@
+"""HTTP API and static UI. Binds to 127.0.0.1 only."""
+from __future__ import annotations
+
+import os
+from contextlib import asynccontextmanager
+import subprocess
+import sys
+from pathlib import Path
+
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from . import __version__, comfy, config, enhancer, imaging
+from .engine import STYLES, Engine, UserError
+from .store import IMAGE_EXT, Gallery, Presets
+
+MAX_UPLOAD = 40 * 1024 * 1024
+
+
+class ImageReq(BaseModel):
+    prompt: str = Field("", max_length=4000)
+    negative: str = Field("", max_length=2000)
+    style: str = "none"
+    aspect: str = "1:1"
+    detail: int = Field(50, ge=0, le=100)
+    quality: str = "standard"
+    seed: int = -1
+    count: int = Field(1, ge=1, le=4)
+    enhance: bool = False
+    steps: int = Field(0, ge=0, le=150)
+    cfg: float = Field(0, ge=0, le=20)
+
+
+class EditReq(BaseModel):
+    image_id: str
+    ref_id: str = ""
+    prompt: str = Field("", max_length=4000)
+    negative: str = Field("", max_length=2000)
+    mask: str = ""
+    feather: int = Field(12, ge=0, le=64)
+    quality: str = "standard"
+    detail: int = Field(50, ge=0, le=100)
+    seed: int = -1
+    enhance: bool = False
+
+
+class VideoReq(BaseModel):
+    prompt: str = Field("", max_length=4000)
+    negative: str = Field("", max_length=2000)
+    image_id: str = ""
+    duration: int = Field(3, ge=1, le=5)
+    orientation: str = "landscape"
+    steps: int = Field(20, ge=4, le=60)
+    seed: int = -1
+    style: str = "none"
+    enhance: bool = False
+
+
+class UpscaleReq(BaseModel):
+    image_id: str
+    scale: int = 2
+    method: str = "fast"
+
+
+class EnhanceReq(BaseModel):
+    prompt: str = Field(..., max_length=4000)
+    mode: str = "image"
+    style: str = ""
+
+
+class DataUrlReq(BaseModel):
+    data: str
+    parent: str = ""
+    prompt: str = Field("", max_length=4000)
+
+
+class PresetReq(BaseModel):
+    name: str = Field("", max_length=60)
+    mode: str
+    values: dict
+
+
+class FavReq(BaseModel):
+    favorite: bool
+
+
+def create_app() -> FastAPI:
+    settings = config.Settings()
+    gallery = Gallery()
+    presets = Presets()
+    engine = Engine(settings, gallery)
+
+    @asynccontextmanager
+    async def lifespan(_app):
+        yield
+        engine.shutdown()
+
+    app = FastAPI(title="Ember Studio", version=__version__, docs_url=None, redoc_url=None,
+                  lifespan=lifespan)
+    app.state.engine = engine
+
+    @app.middleware("http")
+    async def local_only(request: Request, call_next):
+        # DNS-rebinding guard: only answer requests addressed to this machine.
+        host = (request.headers.get("host") or "").split(":")[0].lower()
+        if host not in ("127.0.0.1", "localhost", "testserver", "[::1]"):
+            return JSONResponse({"detail": "Forbidden host"}, status_code=403)
+        if request.method in ("POST", "PATCH", "PUT", "DELETE"):
+            origin = request.headers.get("origin")
+            if origin and origin.split("://", 1)[-1].split(":")[0] not in ("127.0.0.1", "localhost"):
+                return JSONResponse({"detail": "Forbidden origin"}, status_code=403)
+        response = await call_next(request)
+        if request.url.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+    def submit(kind: str, params: dict) -> dict:
+        return engine.submit(kind, params).public()
+
+    def require_image(item_id: str, label: str = "image") -> None:
+        item = gallery.get(item_id) if item_id else None
+        if not item:
+            raise HTTPException(400, f"Choose a source {label} first.")
+        if item["kind"] != "image":
+            raise HTTPException(400, f"The source {label} must be a still image.")
+
+    # -- info ------------------------------------------------------------- #
+
+    @app.get("/api/status")
+    def status():
+        engine_name = settings.get("engine")
+        info = {"version": __version__, "engine": engine_name, "data_dir": str(config.data_dir())}
+        info["comfy"] = engine.comfy_status() if engine_name == "comfyui" else {"ok": None}
+        return info
+
+    @app.get("/api/meta")
+    def meta():
+        return {"styles": STYLES, "aspects": {k: list(v) for k, v in comfy.ASPECTS.items()},
+                "video_sizes": {k: list(v) for k, v in comfy.VIDEO_SIZES.items()}}
+
+    @app.get("/api/setup")
+    def setup():
+        return engine.setup_report()
+
+    @app.get("/api/settings")
+    def get_settings():
+        return settings.all()
+
+    @app.post("/api/settings")
+    def set_settings(values: dict):
+        return settings.update(values)
+
+    @app.get("/api/llm/models")
+    def llm_models():
+        try:
+            return {"ok": True, "models": enhancer.list_models(settings.get("llm_url"),
+                                                               settings.get("llm_api_key"))}
+        except Exception as exc:
+            return {"ok": False, "models": [],
+                    "error": f"No local LLM server at {settings.get('llm_url')} ({type(exc).__name__})."}
+
+    @app.post("/api/enhance")
+    def do_enhance(req: EnhanceReq):
+        try:
+            return enhancer.enhance(req.prompt, req.mode, req.style, settings)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc))
+
+    # -- jobs ------------------------------------------------------------- #
+
+    @app.post("/api/generate/image")
+    def gen_image(req: ImageReq):
+        if not req.prompt.strip() and req.style == "none":
+            raise HTTPException(400, "Write a prompt first.")
+        if req.aspect not in comfy.ASPECTS:
+            raise HTTPException(400, "Unknown aspect ratio.")
+        return submit("image", req.model_dump())
+
+    @app.post("/api/edit")
+    def do_edit(req: EditReq):
+        require_image(req.image_id)
+        if req.ref_id:
+            require_image(req.ref_id, "reference image")
+        if not req.prompt.strip():
+            raise HTTPException(400, "Describe the edit first.")
+        if req.mask:
+            try:
+                imaging.decode_data_url(req.mask)
+            except ValueError as exc:
+                raise HTTPException(400, f"Mask: {exc}")
+        return submit("edit", req.model_dump())
+
+    @app.post("/api/generate/video")
+    def gen_video(req: VideoReq):
+        if req.image_id:
+            require_image(req.image_id, "start image")
+        if not req.prompt.strip():
+            raise HTTPException(400, "Describe the video first.")
+        if req.orientation not in comfy.VIDEO_SIZES:
+            raise HTTPException(400, "Unknown orientation.")
+        return submit("video", req.model_dump())
+
+    @app.post("/api/upscale")
+    def do_upscale(req: UpscaleReq):
+        require_image(req.image_id)
+        if req.scale not in (2, 4):
+            raise HTTPException(400, "Scale must be 2 or 4.")
+        if req.method not in ("fast", "ai"):
+            raise HTTPException(400, "Method must be fast or ai.")
+        return submit("upscale", req.model_dump())
+
+    @app.get("/api/jobs")
+    def jobs():
+        return engine.list()
+
+    @app.get("/api/jobs/{job_id}")
+    def job(job_id: str):
+        j = engine.get(job_id)
+        if not j:
+            raise HTTPException(404, "No such job.")
+        return j.public()
+
+    @app.get("/api/jobs/{job_id}/preview")
+    def job_preview(job_id: str):
+        j = engine.get(job_id)
+        if not j or not j.preview:
+            raise HTTPException(404, "No preview yet.")
+        media = "image/png" if j.preview[:4] == b"\x89PNG" else "image/jpeg"
+        return Response(j.preview, media_type=media, headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/jobs/{job_id}/cancel")
+    def cancel(job_id: str):
+        if not engine.cancel(job_id):
+            raise HTTPException(409, "That job is not running.")
+        return {"ok": True}
+
+    # -- gallery ------------------------------------------------------------ #
+
+    @app.get("/api/gallery")
+    def list_gallery(kind: str = "", favorites: bool = False, q: str = "", limit: int = 500):
+        return gallery.list(kind or None, favorites, q)[: max(1, min(limit, 2000))]
+
+    @app.get("/api/gallery/{item_id}")
+    def get_item(item_id: str):
+        item = gallery.get(item_id)
+        if not item:
+            raise HTTPException(404, "Not found.")
+        return item
+
+    @app.patch("/api/gallery/{item_id}")
+    def patch_item(item_id: str, req: FavReq):
+        item = gallery.update(item_id, {"favorite": req.favorite})
+        if not item:
+            raise HTTPException(404, "Not found.")
+        return item
+
+    @app.delete("/api/gallery/{item_id}")
+    def delete_item(item_id: str):
+        if not gallery.delete(item_id):
+            raise HTTPException(404, "Not found.")
+        return {"ok": True}
+
+    def _store_image(data: bytes, meta: dict) -> dict:
+        if len(data) > MAX_UPLOAD:
+            raise HTTPException(413, "Images up to 40 MB are supported.")
+        try:
+            img = imaging.open_image(data)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc))
+        if img.width * img.height > imaging.MAX_PIXELS:
+            raise HTTPException(400, "Image is larger than 8192x8192.")
+        if img.mode not in ("RGB", "RGBA"):
+            img = img.convert("RGBA" if "A" in img.getbands() or "transparency" in img.info else "RGB")
+        return gallery.add_bytes(imaging.to_png(img), ".png", meta)
+
+    @app.post("/api/upload")
+    async def upload(file: UploadFile = File(...)):
+        data = await file.read(MAX_UPLOAD + 1)
+        name = Path(file.filename or "upload").stem[:60]
+        return _store_image(data, {"source": "upload", "prompt": "", "title": name})
+
+    @app.post("/api/upload/dataurl")
+    def upload_dataurl(req: DataUrlReq):
+        try:
+            data = imaging.decode_data_url(req.data)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc))
+        parent = gallery.get(req.parent) if req.parent else None
+        return _store_image(data, {"source": "edited", "prompt": req.prompt or (parent or {}).get("prompt", ""),
+                                   "parent": parent["id"] if parent else None})
+
+    @app.post("/api/open-folder")
+    def open_folder():
+        folder = str(config.outputs_dir())
+        try:
+            if sys.platform.startswith("win"):
+                os.startfile(folder)  # type: ignore[attr-defined]
+            elif sys.platform == "darwin":
+                subprocess.Popen(["open", folder])
+            else:
+                subprocess.Popen(["xdg-open", folder])
+        except Exception as exc:
+            raise HTTPException(500, f"Could not open {folder}: {exc}")
+        return {"ok": True, "path": folder}
+
+    # -- presets ------------------------------------------------------------ #
+
+    @app.get("/api/presets")
+    def list_presets():
+        return presets.list()
+
+    @app.post("/api/presets")
+    def add_preset(req: PresetReq):
+        try:
+            return presets.add(req.name, req.mode, req.values)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc))
+
+    @app.delete("/api/presets/{preset_id}")
+    def delete_preset(preset_id: str):
+        if not presets.delete(preset_id):
+            raise HTTPException(404, "Not found.")
+        return {"ok": True}
+
+    # -- files -------------------------------------------------------------- #
+
+    app.mount("/media", StaticFiles(directory=config.outputs_dir()), name="media")
+    app.mount("/thumbs", StaticFiles(directory=config.thumbs_dir()), name="thumbs")
+
+    @app.get("/api/{rest:path}")
+    def api_404(rest: str):
+        raise HTTPException(404, "Unknown API route.")
+
+    @app.exception_handler(UserError)
+    async def user_error(_, exc: UserError):
+        return JSONResponse({"detail": str(exc)}, status_code=400)
+
+    @app.get("/")
+    def index():
+        return FileResponse(config.STATIC_DIR / "index.html", headers={"Cache-Control": "no-cache"})
+
+    app.mount("/static", StaticFiles(directory=config.STATIC_DIR), name="static")
+    return app

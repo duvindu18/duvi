@@ -29,3 +29,7 @@ android/local.properties
 android/models/
 *.jks
 *.keystore
+
+# Ember Studio build outputs and local data
+studio/launcher-rs/target/
+StudioData/

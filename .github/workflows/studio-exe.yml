@@ -1,0 +1,77 @@
+name: Ember Studio portable exe
+
+on:
+  push:
+    paths:
+      - "studio/**"
+      - ".github/workflows/studio-exe.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: studio
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: python -m pip install -r requirements.txt pyinstaller pytest
+
+      - name: Python tests
+        run: python -m pytest -q tests
+
+      - name: Rust tests
+        working-directory: studio/launcher-rs
+        run: cargo test --release
+
+      - name: Build EmberStudio.exe
+        run: python build_exe.py
+
+      - name: Smoke test the frozen engine
+        shell: pwsh
+        run: |
+          $env:EMBER_DATA_DIR = "$env:RUNNER_TEMP\ember-smoke"
+          $engine = Start-Process -FilePath "build\engine-dist\ember-engine\ember-engine.exe" `
+            -ArgumentList "--no-window","--strict-port","--port","7860" -PassThru -NoNewWindow `
+            -RedirectStandardOutput "$env:RUNNER_TEMP\engine.out" -RedirectStandardError "$env:RUNNER_TEMP\engine.err"
+          $ok = $false
+          for ($i = 0; $i -lt 60; $i++) {
+            try { $s = Invoke-RestMethod http://127.0.0.1:7860/api/status; $ok = $true; break } catch { Start-Sleep 1 }
+          }
+          if (-not $ok) { Get-Content "$env:RUNNER_TEMP\engine.out","$env:RUNNER_TEMP\engine.err"; throw "engine did not start" }
+          Invoke-RestMethod -Method Post -ContentType application/json -Uri http://127.0.0.1:7860/api/settings -Body '{"engine":"demo"}' | Out-Null
+          $job = Invoke-RestMethod -Method Post -ContentType application/json -Uri http://127.0.0.1:7860/api/generate/image -Body '{"prompt":"smoke test","style":"photo"}'
+          for ($i = 0; $i -lt 30; $i++) {
+            $j = Invoke-RestMethod "http://127.0.0.1:7860/api/jobs/$($job.id)"
+            if ($j.status -ne "queued" -and $j.status -ne "running") { break }
+            Start-Sleep 1
+          }
+          if ($j.status -ne "done") { throw "demo job failed: $($j.error)" }
+          $page = Invoke-WebRequest http://127.0.0.1:7860/ -UseBasicParsing
+          if ($page.Content -notmatch "Ember Studio") { throw "UI not served" }
+          Stop-Process -Id $engine.Id -Force
+          Write-Host "Frozen engine OK: demo image $($j.results[0].width)x$($j.results[0].height)"
+
+      - name: Check the exe embeds the engine
+        shell: pwsh
+        run: |
+          $exe = Get-Item dist\EmberStudio.exe
+          if ($exe.Length -lt 20MB) { throw "EmberStudio.exe is only $($exe.Length) bytes - engine not embedded" }
+          Get-Content dist\EmberStudio.exe.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EmberStudio-windows-x64
+          path: |
+            studio/dist/EmberStudio.exe
+            studio/dist/EmberStudio.exe.sha256
+          if-no-files-found: error
