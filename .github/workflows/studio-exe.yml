@@ -109,9 +109,12 @@ jobs:
           }
           $gguf = Invoke-RestMethod http://127.0.0.1:8188/object_info/UnetLoaderGGUF
           if (-not $gguf.UnetLoaderGGUF) { Get-Content "$env:EMBER_DATA_DIR\logs\comfy.log" -Tail 80; throw "GGUF node not loaded" }
-          $up = Invoke-RestMethod http://127.0.0.1:8188/object_info/UpscaleModelLoader
-          $names = $up.UpscaleModelLoader.input.required.model_name[0]
-          if ($names -notcontains "4x-UltraSharp.pth") { throw "upscaler not visible to ComfyUI: $names" }
+          # Ember's own check (same code the app uses to find model files).
+          $rep = Invoke-RestMethod "$api/setup"
+          $up = $rep.models | Where-Object { $_.key -eq "upscale_model" }
+          if ($up.picked -ne "4x-UltraSharp.pth") { throw "Ember does not see the upscaler: $($up | ConvertTo-Json -Compress)" }
+          $ggufNode = $rep.nodes | Where-Object { $_.name -eq "UnetLoaderGGUF" }
+          if (-not $ggufNode.ok) { throw "Ember does not see the GGUF node" }
           $qwen = Invoke-RestMethod http://127.0.0.1:8188/object_info/TextEncodeQwenImage21
           if (-not $qwen.TextEncodeQwenImage21) { throw "this ComfyUI has no Qwen-Image-2.1 nodes" }
           $status = Invoke-RestMethod "$api/status"
