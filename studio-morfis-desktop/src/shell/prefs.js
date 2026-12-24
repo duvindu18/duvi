@@ -22,7 +22,7 @@ const DEFAULTS = {
   confirmQuit: false,
   font: 'inter',               // inter | segoe | technical | system | studio
   density: 'comfortable',      // comfortable | compact
-  darkTone: 'phthalo',         // the dark theme: phthalo (the brand's green) | black (true black, grey tiles, a red accent, dot-matrix numbers)
+  darkTone: 'phthalo',         // the dark theme: phthalo (the brand's green) | charcoal (near-black, the same green and sand accents)
   sideCollapsed: false,
   folderIcons: true,           // show project status on the Windows folder icons
   aiEnabled: true,
@@ -54,7 +54,7 @@ const CHOICES = {
   controls: ['windows', 'pill', 'mac'],
   style: ['seedform'],
   density: ['comfortable', 'compact'],
-  darkTone: ['phthalo', 'black'],
+  darkTone: ['phthalo', 'charcoal'],
   titleBar: ['name', 'none'],
   font: ['inter', 'segoe', 'technical', 'system', 'studio'],
   backupKeep: [3, 7, 14, 30, 90],
@@ -82,8 +82,6 @@ class Prefs {
       /* version 1.14, the rebrand to Seedform: Mono moves to the Seedform style once (Graphite and Andromeda stay) */
       if (!(raw.lookV >= 5)) { if (this.data.style === 'mono') this.data.style = 'seedform'; this.data.lookV = 5; }
       /* version 1.16, brand book edition 2: Seedform is the only style */
-      /* version 1.17: Charcoal became the Black theme */
-      if (this.data.darkTone === 'charcoal') this.data.darkTone = 'black';
       if (!(raw.lookV >= 6)) { this.data.style = 'seedform'; this.data.font = 'inter'; this.data.lookV = 6; }
     } catch (e) { /* first start, or an unreadable file: defaults */ }
     this.clean();

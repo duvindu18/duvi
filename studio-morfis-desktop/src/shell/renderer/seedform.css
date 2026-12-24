@@ -31,6 +31,15 @@ html.style-mono.style-seedform{
   --r-xs:2px;--r-sm:2px;--r-md:2px;--r-lg:2px;
   --sf-canopy:#F0EEE9;--sf-sprout:#D4B786
 }
+/* ===== tokens: Charcoal (the other dark theme) =====
+   The brand's ink black as the ground, Cloud Dancer text, the same raised phthalo for buttons and the selected
+   place, and sand for the seed. Chosen in Settings > Desktop app > Look > Dark theme. */
+html.style-mono.style-seedform.dark-charcoal:not([data-theme="light"]){
+  --page:#141414;--win:#141414;--surface:#1C1C1B;--surface-2:#222221;--surface-3:#2A2A28;
+  --sf-sand:#2A2A28;--sf-fill:#2B5A43;
+  --ink:#F0EEE9;--ink-2:#B3B0A8;--ink-3:#8F8C85;--line:#2E2E2C;--line-2:#3A3A37;
+  --fi-bg:#222221;--fi-line:#3A3A37;--grid-line:rgba(240,238,233,.035)
+}
 /* ===== tokens: Cloud Dancer (light) ===== */
 html.style-mono.style-seedform[data-theme="light"]{
   --page:#F0EEE9;--win:#F0EEE9;--surface:#FAF9F6;--surface-2:#EAE6DE;--surface-3:#E7DCC6;
@@ -161,78 +170,3 @@ html.style-mono.style-seedform .dk-sq,html.style-mono.style-seedform .fl-prog,ht
 html.style-mono.style-seedform .hero,html.style-mono.style-seedform .empty,html.style-mono.style-seedform .fx-empty,html.style-mono.style-seedform .dk-pin,html.style-mono.style-seedform .dk-addr{border-radius:2px}
 /* the money bar in the brand's colours, not greyed */
 html.style-mono.style-seedform .g-bar,html.style-mono.style-seedform .g-prog,html.style-mono.style-seedform .flow-bar i,html.style-mono.style-seedform .col-bar i{filter:none}
-
-
-/* ===== the Black theme (Settings > Desktop app > Look > Dark theme > Black) =====
-   A true black ground with dark grey tiles, one red accent, rounded tiles and pill-shaped controls, dot-matrix
-   numbers and headlines (Doto), wide uppercase labels and dotted progress bars. Text stays Inter. */
-@font-face{font-family:'Doto';font-style:normal;font-display:swap;font-weight:100 900;src:url(vendor/fonts/doto/doto-latin-wght-normal.woff2) format('woff2-variations')}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]){
-  --page:#000000;--win:#000000;--surface:#141414;--surface-2:#1A1A1A;--surface-3:#262626;
-  --sf-sand:#262626;--sf-laterite:#E4312B;--sf-on-canopy:#000000;--sf-fill:#F2F2F2;--sf-canopy:#F2F2F2;--sf-sprout:#E4312B;--sf-red:#E4312B;
-  --ink:#F2F2F2;--ink-2:#9B9B9B;--ink-3:#6F6F6F;--line:#1F1F1F;--line-2:#2E2E2E;
-  --hover:rgba(255,255,255,.05);--press:rgba(255,255,255,.09);
-  --accent-fill:#E4312B!important;--accent:#E4312B!important;--accent-mark:#E4312B!important;--accent-soft:rgba(228,49,43,.14)!important;
-  --on-accent:#FFFFFF!important;--accent-badge:#E4312B!important;--on-badge:#FFFFFF!important;
-  --mono-pill:#F2F2F2;--mono-on-pill:#000000;--mono-dot:#E4312B;
-  --good:#4CC37A;--good-bg:rgba(76,195,122,.12);--bad:#E4312B;--bad-bg:rgba(228,49,43,.14);--warn:#F2A541;--warn-bg:rgba(242,165,65,.12);--info:#F2F2F2;--info-bg:rgba(255,255,255,.06);
-  --grid-line:rgba(255,255,255,.03);--fi-bg:#1A1A1A;--fi-line:#2E2E2E;
-  --r-xs:10px;--r-sm:12px;--r-md:16px;--r-lg:20px;
-  --f-dot:'Doto',var(--f-mono)
-}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) body{background:#000!important}
-/* tiles: grey on black, no borders, rounded */
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .card,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .kpi,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .pcard-body,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .col,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .tbl-wrap,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .au-rule,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .fx-table,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .fl-card,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .dk-sec,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .fx-fcard,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .vx-card,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .np-opt,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .lg-row,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .ro-col,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .fl-note{background:var(--surface-2);border-color:transparent;border-radius:20px}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .pcard-top:has(.dk-cart){background:var(--surface-2);border-color:transparent;border-radius:20px}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .dialog{border-radius:24px;background:#121212;border-color:#262626}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .menu,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .dk-menu,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .dd-pop{border-radius:16px;background:#161616;border-color:#262626}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .window{border-radius:0}
-/* controls: pills */
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .btn,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .btn.sm,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .search,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .sel,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .seg-ctl,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .seg-ctl button,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .ph,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .chip,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .chip-btn,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .count,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .stg-tag,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .st-tag,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .fx-filt,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .dd-btn,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .toast,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .tab,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .tabs{border-radius:999px}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .in,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .vx-type .in{border-radius:14px;background:#141414;border-color:#2A2A2A}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .icon-btn,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .icon-btn.lg{border-radius:999px}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .dk-it{border-radius:12px}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .btn{border-color:#333;color:var(--ink)}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .btn:hover{background:rgba(255,255,255,.06);border-color:#555}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .btn.primary{background:#F2F2F2;color:#000;border-color:#F2F2F2}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .btn.primary:not([disabled]):hover{background:#DCDCDC;border:1px solid #DCDCDC}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .btn.primary:not([disabled]):active{background:#C8C8C8}
-/* the chosen filter, tab or segment: red, like the reference's chips */
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .seg-ctl{background:transparent;border:0;gap:8px}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .seg-ctl button{border:1px solid #333}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .seg-ctl button.on,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .tab.on,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .ph.on{background:var(--sf-red);border-color:var(--sf-red);color:#fff}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .ph{border-color:#333}
-/* the selected place in the sidebar: a raised grey tile with a red seed */
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .dk-it.on{background:#1C1C1C;border-color:#1C1C1C;color:#F2F2F2;box-shadow:inset 3px 0 0 var(--sf-red)}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .dk-it.on .ic{color:#F2F2F2}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .dk-it.on .dk-n{background:var(--sf-red);color:#fff}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .dk-sq{border-radius:8px;background:#1C1C1C!important}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .dk-it.on .dk-sq{background:var(--sf-red)!important;color:#fff}
-/* type: dot-matrix headlines and numbers, wide uppercase labels */
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) h1,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .fx-head h1,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .page-head h1,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .sec-head h1,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .dlg-head h2,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .fl-h1{font-family:var(--f-dot);font-weight:800;letter-spacing:.01em}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .hero h1{font-weight:800;letter-spacing:0;line-height:1}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .kpi .val,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .stat b{font-family:var(--f-dot);font-weight:800;letter-spacing:.02em}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .lbl-up,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .hero-date,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .kpi .lbl,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .fx-group,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .vx-state,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .fx-th,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .dk-gh{letter-spacing:.16em;color:var(--ink-2)}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .content a:not(.btn):not([class*="dk-"]){color:var(--sf-red);text-decoration:none}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) :focus-visible{outline:2px solid var(--sf-red)!important;outline-offset:2px}
-/* progress: a row of dots, the done part in red */
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .fl-prog{height:8px;border-radius:0;background:radial-gradient(circle,#2A2A2A 2.6px,transparent 3px) 0 50%/11px 8px repeat-x}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .fl-prog i{height:8px;border-radius:0;background:radial-gradient(circle,var(--sf-red) 2.6px,transparent 3px) 0 50%/11px 8px repeat-x}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .scale i{border-radius:999px}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .scale i.done,html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .scale i.cur{background:var(--sf-red)}
-/* folders in Files: the tile is the card */
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .fx-card{background:transparent;border-color:transparent}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .fx-card:hover{background:rgba(255,255,255,.03)}
-/* the assistant's light in greys and red */
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .vx{--o1:#3A3A3A;--o2:#E4312B;--o3:#F2F2F2;--o4:#7A7A7A}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .vx-aura .a1{background:radial-gradient(closest-side,#2A2A2A,rgba(42,42,42,.55) 55%,transparent)}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .vx-aura .a2{background:radial-gradient(closest-side,#E4312B,rgba(228,49,43,.45) 55%,transparent)}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .vx-aura .a3{background:radial-gradient(closest-side,#F2F2F2,rgba(242,242,242,.35) 55%,transparent)}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .vx-aura .a4{background:radial-gradient(closest-side,#7A7A7A,rgba(122,122,122,.35) 55%,transparent);opacity:.5}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .vx-aura .band{background:radial-gradient(ellipse at 50% 60%,rgba(255,255,255,.85),rgba(228,49,43,.45) 35%,rgba(60,60,60,.3) 60%,transparent 75%)}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .vx-yes{background:#F2F2F2!important;color:#000!important;border-color:#F2F2F2!important}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .toast{background:#F2F2F2;color:#000}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .toast button{color:var(--sf-red)}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .fx-thumb{border-radius:14px;border-color:transparent;background:#232323}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .fx-rcard{background:var(--surface-2);border-color:transparent}
-html.style-mono.style-seedform.dark-black:not([data-theme="light"]) .hero{background:transparent;border-color:transparent}

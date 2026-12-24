@@ -235,20 +235,11 @@
     return '<div class="fx-head"><div><h1>Files</h1><p class="muted">Project folders in <span class="mono">' + esc(mainRoot()) + '</span>. Drop files onto a folder to copy them in.</p></div>' +
       '<div class="toolbar">' + viewToggle() + '<button type="button" class="btn" data-fx-act="import">' + ic('upload', 15) + 'Import folders</button><button type="button" class="btn" data-fx-act="openRoot">' + ic('ext', 15) + 'Open in Explorer</button>' +
       '<button type="button" class="btn" data-fx-act="more" aria-label="More">' + ic('dots', 15) + 'More</button></div></div>' + reorgNote() +
-      (rows.length ? '<section class="fx-recent-sec"><div class="fx-sec-h"><h2>Recent</h2><span class="count">' + Math.min(rows.length, 8) + '</span></div>' + recentCards(rows.slice(0, 8)) + '</section>' : '') +
       '<section><div class="fx-sec-h"><h2>Direct projects</h2><span class="count">' + list.length + '</span></div>' +
       (list.length ? (F.view === 'grid' ? '<div class="fx-grid">' + list.map(projectCard).join('') + '</div>' : projectTable(list)) : emptyRoot()) + '</section>' +
       (FL() ? '<section><div class="fx-sec-h"><h2>Freelance projects</h2><span class="count">' + jl.length + '</span></div>' +
         (jl.length ? '<div class="fx-grid">' + jl.map(jobCard).join('') + '</div>' : '<div class="fx-empty">' + (FL().all().length ? 'No freelance jobs in this filter.' : 'No freelance jobs yet. Add them under Freelance.') + '</div>') + '</section>' : '') +
-      (rows.length > 8 ? '<section><div class="fx-sec-h"><h2>More recent files</h2></div>' + fileRows(rows.slice(8), '') + '</section>' : '');
-  }
-  /* the files changed last, across every project, as large previews in one row: the name, then the project */
-  function recentCards(rows) {
-    return '<div class="fx-recent">' + rows.map(function (r) {
-      return '<div class="fx-fcard fx-rcard" role="button" tabindex="0" data-file="' + esc(r.abs) + '" title="' + esc(r.name) + '"><div class="fx-thumb" data-thumb="' + esc(r.abs) + '">' + A.fileIcon(r.name, 52) + '</div>' +
-        '<div class="fx-fname">' + esc(r.name) + '</div><div class="fx-meta">' + esc(r.sub.split(' / ')[0]) + ' · ' + esc(r.date) + '</div>' +
-        '<button type="button" class="fx-more" data-file-act="menu" aria-label="More">' + ic('dots', 16) + '</button></div>';
-    }).join('') + '</div>';
+      '<section><div class="fx-sec-h"><h2>Recently changed files</h2></div>' + fileRows(rows, 'Files you add to project folders show up here.') + '</section>';
   }
   /* nothing in this filter: say why, and offer the way to the projects that are there */
   function emptyRoot() {
