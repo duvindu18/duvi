@@ -76,7 +76,7 @@
   function look() {
     var r = document.documentElement;
     if (!r.classList.contains('style-mono')) return 'graphite';
-    if (r.classList.contains('style-seedform')) return r.getAttribute('data-theme') === 'light' ? 'seed-light' : r.classList.contains('dark-charcoal') ? 'seed-ink' : 'seed-dark';
+    if (r.classList.contains('style-seedform')) return r.getAttribute('data-theme') === 'light' ? 'seed-light' : r.classList.contains('dark-black') ? 'seed-black' : 'seed-dark';
     return r.getAttribute('data-theme') === 'light' ? 'mono-light' : 'mono-dark';
   }
   /* Mono: a flat folder, a lighter tab behind a darker front, and a label pressed into the front in a shade of the
@@ -141,9 +141,22 @@
     }
     return out;
   }
+  /* the Black theme: a rounded grey tile with a white outline folder, like a file manager's pinned folders. The
+     status is a small dot in the corner (red in progress, green completed, amber on hold, grey cancelled); the
+     standard folders carry their number in dot-matrix type; a folder with files shows a sheet behind its tab */
+  var TILE_DOT = { in_progress: '#E4312B', completed: '#4CC37A', on_hold: '#F2A541', cancelled: '#6F6F6F' };
+  function tile(o) {
+    var out = '<rect x="4" y="2" width="124" height="100" rx="22" fill="#1C1C1C"/>';
+    if (o.full) out += '<path d="M51 40.5h30" stroke="#6F6F6F" stroke-width="2.2" stroke-linecap="round"/>';
+    out += '<path d="M46 44a3.5 3.5 0 0 1 3.5-3.5h9.2c1.1 0 2.1.5 2.8 1.4l2.3 3.1c.7.9 1.7 1.4 2.8 1.4h15a3.5 3.5 0 0 1 3.5 3.5v16.6a3.5 3.5 0 0 1-3.5 3.5H49.5a3.5 3.5 0 0 1-3.5-3.5z" fill="none" stroke="#E8E8E8" stroke-width="2.4" stroke-linejoin="round"/>';
+    if (o.status && TILE_DOT[o.status]) out += '<circle cx="110" cy="20" r="5" fill="' + TILE_DOT[o.status] + '"/>';
+    if (o.num) out += '<text x="18" y="30" font-family="Doto,IBM Plex Mono,monospace" font-weight="800" font-size="16" fill="#9B9B9B">' + o.num + '</text>';
+    return out;
+  }
   function art(o, lk) {
     o = o || {};
     lk = lk || look();
+    if (lk === 'seed-black') return tile(o);
     if (MONO[lk]) return mono(o, MONO[lk]);
     var sw = 0.8, out = '';
     /* back layer */

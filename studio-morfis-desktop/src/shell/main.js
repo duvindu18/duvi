@@ -25,7 +25,9 @@ const INTER = path.join(path.dirname(require.resolve('@fontsource-variable/inter
 /* the Seedform typefaces, on this computer: Playfair Display (headlines and the "form" of the logo), IBM Plex Mono (labels); Inter (text) is INTER */
 const FONTS = {
   playfair: path.join(path.dirname(require.resolve('@fontsource-variable/playfair-display/package.json')), 'files'),
-  plexmono: path.join(path.dirname(require.resolve('@fontsource/ibm-plex-mono/package.json')), 'files')
+  plexmono: path.join(path.dirname(require.resolve('@fontsource/ibm-plex-mono/package.json')), 'files'),
+  /* the Black theme's dot-matrix numbers and headlines (Doto, SIL Open Font License) */
+  doto: path.join(path.dirname(require.resolve('@fontsource-variable/doto/package.json')), 'files')
 };
 /* the voice assistant, all on this computer: the speech engine (ONNX Runtime, WebAssembly), Whisper to listen,
    Kokoro to speak, and espeak-ng (through phonemizer) to turn words into sounds for Kokoro */
@@ -73,7 +75,7 @@ let win = null, splash = null, tray = null, quitting = false, lastSaveDir = '';
 const startHidden = process.argv.indexOf('--hidden') !== -1;
 
 const resolvedTheme = () => { const t = prefs.get('theme'); return t === 'light' || (t === 'system' && !nativeTheme.shouldUseDarkColors) ? 'light' : 'dark'; };
-const bg = () => (resolvedTheme() === 'light' ? '#F0EEE9' : prefs.get('darkTone') === 'charcoal' ? '#141414' : '#123524');
+const bg = () => (resolvedTheme() === 'light' ? '#F0EEE9' : prefs.get('darkTone') === 'black' ? '#000000' : '#123524');
 const winState = () => (win && !win.isDestroyed() ? { focus: win.isFocused(), max: win.isMaximized(), full: win.isFullScreen() } : {});
 const sendWin = () => { if (win && !win.isDestroyed()) win.webContents.send('win:state', winState()); };
 
@@ -116,9 +118,9 @@ function asset(pathname) {
   if (pathname.indexOf('/vendor/leaflet/') === 0) file = path.join(LEAFLET, decodeURIComponent(pathname.slice('/vendor/leaflet/'.length)));
   else if (pathname.indexOf('/vendor/mammoth/') === 0) file = path.join(MAMMOTH, decodeURIComponent(pathname.slice('/vendor/mammoth/'.length)));
   else if (pathname.indexOf('/vendor/inter/') === 0) file = path.join(INTER, decodeURIComponent(pathname.slice('/vendor/inter/'.length)));
-  else if (/^\/vendor\/fonts\/(playfair|plexmono)\//.test(pathname)) { const k = pathname.split('/')[3]; file = path.join(FONTS[k], decodeURIComponent(pathname.split('/').slice(4).join('/'))); }
+  else if (/^\/vendor\/fonts\/(playfair|plexmono|doto)\//.test(pathname)) { const k = pathname.split('/')[3]; file = path.join(FONTS[k], decodeURIComponent(pathname.split('/').slice(4).join('/'))); }
   else file = path.join(RENDERER, decodeURIComponent(pathname.slice(1)));
-  const okRoot = [LEAFLET, INTER, MAMMOTH, RENDERER, FONTS.playfair, FONTS.plexmono].some((r) => path.resolve(file).startsWith(path.resolve(r) + path.sep));
+  const okRoot = [LEAFLET, INTER, MAMMOTH, RENDERER, FONTS.playfair, FONTS.plexmono, FONTS.doto].some((r) => path.resolve(file).startsWith(path.resolve(r) + path.sep));
   if (!okRoot || !fs.existsSync(file) || !fs.statSync(file).isFile()) return null;
   return { body: fs.readFileSync(file), type: MIME[path.extname(file).toLowerCase()] || 'application/octet-stream' };
 }
